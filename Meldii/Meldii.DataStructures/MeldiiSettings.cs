@@ -11,27 +11,36 @@ namespace Meldii.DataStructures
 
         public string FirefallInstallPath = "";
         public string AddonLibaryPath = "";
-        public bool IsMelderProtocolEnabled = false;
         public bool CloseMeldiiOnFirefallLaunch = true;
         public string Theme;
         public string ThemeAccent;
-        public bool CheckForPatchs = true;
         public bool LaunchFirefallWithSteam = false;
+        public string LaunchCommand = "";
+        public string LaunchArguments = "";
+        public bool CheckGitHubUpdates = false;
+
+        // Left in so settings.json written by older Meldii still loads. Nothing reads these anymore.
+        public bool IsMelderProtocolEnabled = false;
+        public bool CheckForPatchs = false;
 
         public void Load()
         {
             try
             {
-                using (FileStream fs = File.Open(Statics.SettingsPath, FileMode.Open))
+                if (string.IsNullOrEmpty(Statics.SettingsPath) || !File.Exists(Statics.SettingsPath))
+                    return;
+
+                using (FileStream fs = File.Open(Statics.SettingsPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
-                    DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(MeldiiSettings));
-                    Self = (MeldiiSettings)serializer.ReadObject(fs);
-                    Debug.WriteLine("AddonLibaryPathAddonLibaryPath: " + Self.AddonLibaryPath);
+                    var serializer = new DataContractJsonSerializer(typeof(MeldiiSettings));
+                    var loaded = (MeldiiSettings)serializer.ReadObject(fs);
+                    if (loaded != null)
+                        Self = loaded;
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                Debug.WriteLine("Error loading settings.json");
+                Debug.WriteLine("Error loading settings.json: " + ex.Message);
             }
         }
 
@@ -39,15 +48,22 @@ namespace Meldii.DataStructures
         {
             try
             {
-                using (FileStream fs = File.Open(Statics.SettingsPath, FileMode.Create))
+                if (string.IsNullOrEmpty(Statics.SettingsPath))
+                    return;
+
+                string dir = Path.GetDirectoryName(Statics.SettingsPath);
+                if (!string.IsNullOrEmpty(dir))
+                    Directory.CreateDirectory(dir);
+
+                using (FileStream fs = File.Open(Statics.SettingsPath, FileMode.Create, FileAccess.Write, FileShare.Read))
                 {
-                    DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(MeldiiSettings));
+                    var serializer = new DataContractJsonSerializer(typeof(MeldiiSettings));
                     serializer.WriteObject(fs, this);
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                Debug.WriteLine("Error saving settings.json");
+                Debug.WriteLine("Error saving settings.json: " + ex.Message);
             }
         }
     }

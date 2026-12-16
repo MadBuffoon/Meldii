@@ -1,0 +1,56 @@
+<Controls:MetroWindow
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:Controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+        x:Class="Meldii.Windows.UpdateReviewWindow"
+        Title="Review updates"
+        Width="640" Height="460" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        GlowBrush="{DynamicResource MahApps.Brushes.Accent}"
+        FontFamily="Verdana"
+        ResizeMode="CanResize">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="These addons have a newer GitHub release. Uncheck any you want to skip. Nothing is downloaded until you click Update Selected."/>
+        <ListBox Grid.Row="1" ItemsSource="{Binding Rows}" BorderThickness="0">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" IsChecked="{Binding Include}" VerticalAlignment="Center" IsEnabled="{Binding CanChange}"/>
+                        <StackPanel Grid.Column="1" Margin="8,0">
+                            <TextBlock FontWeight="Bold" Text="{Binding Name}"/>
+                            <TextBlock Text="{Binding Versions}"/>
+                            <TextBlock Text="{Binding RowStatus}" Opacity="0.8"/>
+                        </StackPanel>
+                        <DockPanel Grid.Column="2" Style="{StaticResource HeaderLink}" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   LastChildFill="True" MouseDown="OpenRelease_Click">
+                            <Rectangle DockPanel.Dock="Left" VerticalAlignment="Center" Width="12" Height="12" Margin="0,0,4,0">
+                                <Rectangle.Fill>
+                                    <VisualBrush Visual="{StaticResource appbar_page}"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="Release page" VerticalAlignment="Center" FontFamily="Verdana" FontWeight="Bold" TextWrapping="NoWrap"/>
+                        </DockPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Grid.Row="2" Text="{Binding Progress}" TextWrapping="Wrap" Margin="0,8,0,8"/>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="UpdateButton" Content="Update Selected" Margin="0,0,8,0" Padding="10,4" Click="UpdateSelected_Click"/>
+            <Button Content="Cancel" Padding="10,4" IsCancel="True" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Controls:MetroWindow>

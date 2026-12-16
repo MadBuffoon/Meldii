@@ -1,23 +1,11 @@
 ﻿<UserControl x:Class="Meldii.Windows.HelpFlyout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:AddonPEnum="clr-namespace:Meldii.AddonProviders"
-             xmlns:System="clr-namespace:System;assembly=mscorlib"
-             xmlns:local="clr-namespace:Meldii"
-             mc:Ignorable="d" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="400">
 
-    <UserControl.Resources>
-        <ObjectDataProvider x:Key="enumValues"
-   MethodName="GetValues" ObjectType="{x:Type System:Enum}">
-            <ObjectDataProvider.MethodParameters>
-                <x:Type TypeName="AddonPEnum:AddonProviderType"/>
-            </ObjectDataProvider.MethodParameters>
-        </ObjectDataProvider>
-    </UserControl.Resources>
-    
     <ScrollViewer VerticalScrollBarVisibility="Auto" Width="Auto" Height="Auto" Margin="0 0 0 15">
         <Grid>
             <Grid.RowDefinitions>
@@ -28,39 +16,32 @@
             <Expander Grid.Row="0" x:Name="panel1" Header="About" Margin="5 5 5 0" IsExpanded="True">
                 <StackPanel Orientation="Vertical">
                     <TextBlock TextWrapping="Wrap" Margin="10"
-                    Text="Meldii is an addon manager for Firefall designed to be backwards compatable with the original Melder by RadthorDax." />
+                               Text="Meldii is an offline addon manager for Firefall. It is a revival of the original Meldii by Arkii, which was itself a replacement for Melder by RadthorDax." />
                     <TextBlock TextWrapping="Wrap" Margin="10,0"
-                    Text="Meldii however also has some extra features that Melder doesn't have and will hopefully serve as a viable replacement." />
+                               Text="This version does not connect to the internet. Addons are zip files you already have on your PC." />
                     <TextBlock TextWrapping="Wrap" Margin="10"
-                    Text="Meldii was created by Arkii, Melder by RadthorDax." />
+                               Text="Big thanks to Jotaro and Varixai for all their help in tracking down bugs!" />
                     <TextBlock TextWrapping="Wrap" Margin="10"
-                    Text="Big thanks to Jotaro and Varixai for all their help in tracking down bugs!" />
+                               Text="Contributors: Nalin, Varixai, Qowface, freakbyte" />
                     <TextBlock TextWrapping="Wrap" Margin="10"
-                    ><Run Text="Contributors: Nalin, Varixai, Qowface, freakbyte"/></TextBlock>
+                               Text="{Binding AssemblyVersion}" />
                     <TextBlock TextWrapping="Wrap" Margin="10"
-                    Text="{Binding AssemblyVersion}" />
+                               Text="Copyright (c) 2015 Arkii. Released under the MIT license." />
                 </StackPanel>
             </Expander>
-            <Expander Grid.Row="1" x:Name="panel2" Header="Melder Info Generator">
+
+            <Expander Grid.Row="1" x:Name="panel2" Header="Adding addons" Margin="5 5 5 0" IsExpanded="True">
                 <StackPanel Orientation="Vertical">
-                    <Label Content="Addon Version:" />
-                    <TextBox Text="{Binding Path=MI_AddonVersion}" Margin="5,0,0,5" />
-                    <Label Content="Firefall Patch Version:" />
-                    <TextBox Text="{Binding MI_FirefallPatch}" Margin="5,0,0,5" />
-                    <Label Content="Addon Provider:" />
-                    <ComboBox SelectedValue="{Binding MI_Provider}" ItemsSource="{Binding Source={StaticResource enumValues}}" Margin="5,0,0,5" />
-                    <Label Content="Download URL:" />
-                    <TextBox Text="{Binding MI_DLURL}" Margin="5,0,0,5">
-                        <TextBox.ToolTip>
-                            <ToolTip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold">The forum attachment url or the attachment number itself</TextBlock>
-                                </StackPanel>
-                            </ToolTip>
-                        </TextBox.ToolTip>
-                    </TextBox>
-                    <Label Content="Melder Info (Copy and paste into your forum post) :" />
-                    <TextBox Text="{Binding MI_Result}" Margin="5,0,0,5" />
+                    <TextBlock TextWrapping="Wrap" Margin="10"
+                               Text="1. Get the addon as a .zip that contains a melder_info.ini file. These are the same zips Melder and older Meldii used." />
+                    <TextBlock TextWrapping="Wrap" Margin="10,0"
+                               Text="2. Drag the zip onto this window, or copy it into the addon library folder. The default folder is %LOCALAPPDATA%\Melder\addons." />
+                    <TextBlock TextWrapping="Wrap" Margin="10"
+                               Text="3. Tick the addon to install it. Untick it to remove it. Addons go in Documents\Firefall\Addons. Mods are copied into the Firefall folder, and the files they replace are backed up first." />
+                    <TextBlock TextWrapping="Wrap" Margin="10,0"
+                               Text="If a zip has no melder_info.ini, Meldii asks whether to create one. Create Addon Info opens the same form. Title and destination are required. Saving from a drop puts the ini into a library copy and leaves the original zip alone." />
+                    <TextBlock TextWrapping="Wrap" Margin="10,0,10,10"
+                               Text="Right-click an addon to edit its info, delete it from the library, or open the folder it was installed to." />
                 </StackPanel>
             </Expander>
         </Grid>
