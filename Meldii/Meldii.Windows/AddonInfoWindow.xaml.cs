@@ -15,16 +15,12 @@ namespace Meldii.Windows
         private bool _loading;
         private string _sourceZip;
         private string _libraryZip;
-        private bool _providerExplicit;
 
         public AddonInfoWindow()
         {
             InitializeComponent();
             foreach (string dest in MelderInfoDocument.CommonDestinations)
                 DestBox.Items.Add(dest);
-            ProviderBox.Items.Add(AddonProviderType.FirefallForums.ToString());
-            ProviderBox.Items.Add(AddonProviderType.Git.ToString());
-            ProviderBox.Items.Add(AddonProviderType.DirectDownload.ToString());
             DestBox.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler(FieldChanged));
             LoadBlank();
         }
@@ -72,10 +68,6 @@ namespace Meldii.Windows
             DescBox.Text = doc.Description ?? "";
             SourceBox.Text = doc.Source ?? "";
             UpdateUrlBox.Text = doc.UpdateUrl ?? "";
-            _providerExplicit = doc.ProviderTypeExplicit;
-            ProviderBox.Text = string.IsNullOrWhiteSpace(doc.ProviderType)
-                ? AddonProviderType.FirefallForums.ToString()
-                : doc.ProviderType;
             RemoveBox.Text = JoinLines(doc.Remove);
             IgnoreBox.Text = JoinLines(doc.Ignore);
             InstalledBox.Text = JoinLines(doc.Installed);
@@ -95,8 +87,6 @@ namespace Meldii.Windows
             doc.Description = DescBox.Text;
             doc.Source = SourceBox.Text;
             doc.UpdateUrl = UpdateUrlBox.Text;
-            doc.ProviderType = ProviderBox.Text;
-            doc.ProviderTypeExplicit = _providerExplicit;
             doc.Remove = SplitLines(RemoveBox.Text);
             doc.Ignore = SplitLines(IgnoreBox.Text);
             doc.Installed = SplitLines(InstalledBox.Text);
@@ -114,8 +104,6 @@ namespace Meldii.Windows
         {
             if (_loading)
                 return;
-            if (ReferenceEquals(sender, ProviderBox))
-                _providerExplicit = true;
             RefreshPreview();
         }
 

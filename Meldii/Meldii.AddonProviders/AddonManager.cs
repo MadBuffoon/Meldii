@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -13,16 +12,6 @@ using Meldii.Windows;
 
 namespace Meldii.AddonProviders
 {
-    public enum AddonProviderType
-    {
-        [Description("Firefall Forums Attachment")]
-        FirefallForums,
-        [Description("A Git Repository")]
-        Git,
-        [Description("Direct Download")]
-        DirectDownload
-    }
-
     public class AddonManager
     {
         public static AddonManager Self = null;

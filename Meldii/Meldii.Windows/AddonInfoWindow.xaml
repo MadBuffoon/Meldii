@@ -56,9 +56,6 @@
                         <Label Content="Update address" Padding="0,8,0,0"/>
                         <TextBox x:Name="UpdateUrlBox" ToolTip="Old update or download address (UPDATEURL or DLURL). Meldii stores it and does not download it." TextChanged="FieldChanged"/>
 
-                        <Label Content="Provider" Padding="0,8,0,0"/>
-                        <ComboBox x:Name="ProviderBox" ToolTip="Old download method. Leave FirefallForums unless the ini already uses Git or DirectDownload." SelectionChanged="FieldChanged"/>
-
                         <Label Content="Remove" Padding="0,8,0,0"/>
                         <TextBox x:Name="RemoveBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto"
                                  ToolTip="One game file per line to delete when this mod is installed. Saved as REMOVE. A list here makes the zip a mod."

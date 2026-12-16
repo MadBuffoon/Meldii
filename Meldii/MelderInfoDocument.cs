@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
-using Meldii.AddonProviders;
 
 namespace Meldii
 {
@@ -32,8 +31,6 @@ namespace Meldii
         public string Description = "";
         public string Source = "";
         public string UpdateUrl = "";
-        public string ProviderType = AddonProviderType.FirefallForums.ToString();
-        public bool ProviderTypeExplicit = false;
         public List<string> Remove = new List<string>();
         public List<string> Ignore = new List<string>();
         public List<string> Installed = new List<string>();
@@ -136,8 +133,6 @@ namespace Meldii
         public static MelderInfoDocument Read(TextReader reader)
         {
             var doc = new MelderInfoDocument();
-            doc.ProviderType = AddonProviderType.FirefallForums.ToString();
-            doc.ProviderTypeExplicit = false;
             bool descContinue = false;
 
             while (reader.Peek() != -1)
@@ -188,8 +183,7 @@ namespace Meldii
                             doc.Dest = value;
                             break;
                         case "providertype":
-                            doc.ProviderType = value;
-                            doc.ProviderTypeExplicit = true;
+                            // FirefallForums, Git, and DirectDownload are old online names. Ignore them so the rest of the file still loads.
                             break;
                         case "remove":
                             if (value.Length > 0)
@@ -236,8 +230,6 @@ namespace Meldii
                 text.AppendLine("SOURCE=" + Source.Trim());
             if (!string.IsNullOrWhiteSpace(UpdateUrl))
                 text.AppendLine("UPDATEURL=" + UpdateUrl.Trim());
-            if (ProviderTypeExplicit || !IsDefaultProvider(ProviderType))
-                text.AppendLine("PROVIDERTYPE=" + (string.IsNullOrWhiteSpace(ProviderType) ? AddonProviderType.FirefallForums.ToString() : ProviderType.Trim()));
 
             AppendList(text, "REMOVE", Remove);
             AppendList(text, "IGNORE", Ignore);
@@ -344,12 +336,6 @@ namespace Meldii
                     continue;
                 text.AppendLine(key + "=" + value.Trim());
             }
-        }
-
-        private static bool IsDefaultProvider(string value)
-        {
-            return string.IsNullOrWhiteSpace(value)
-                || string.Equals(value.Trim(), AddonProviderType.FirefallForums.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsIniName(string name)

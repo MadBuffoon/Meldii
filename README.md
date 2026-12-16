@@ -41,7 +41,7 @@ Startup does not crash when Firefall is not installed, or when an old settings f
 
 If the zip has no `melder_info.ini`, Meldii asks whether to create one. The same form is under **Create Addon Info**. Fill in at least the title and destination, then save. A drop writes the ini into a copy in the library and does not change the original zip. Right-click an addon already in the list to edit its info.
 
-The form also saves a loose `.ini` file, adds the ini into a zip you pick, or copies the text. Extra fields (source, update address, provider, remove, ignore, installed) are under Advanced.
+The form also saves a loose `.ini` file, adds the ini into a zip you pick, or copies the text. Extra fields (source, update address, remove, ignore, installed) are under Advanced. An old `PROVIDERTYPE` such as FirefallForums is ignored and is not written back.
 
 Right-click an addon to delete the zip from the library, or to open the folder it was installed to.
 

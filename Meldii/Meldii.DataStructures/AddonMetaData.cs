@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
-using Meldii.AddonProviders;
 
 namespace Meldii.Views
 {
@@ -23,7 +22,6 @@ namespace Meldii.Views
         public string AddonPage { get; set; }
         public string Patch { get; set; }
         public string Source { get; set; }
-        public AddonProviderType ProviderType = AddonProviderType.FirefallForums;
         public List<string> InstalledFilesList;
         public List<string> RemoveFilesList;
         public List<string> IngoreFileList;
@@ -251,8 +249,7 @@ namespace Meldii.Views
                             Destination = value;
                             break;
                         case "providertype":
-                            try { ProviderType = (AddonProviderType)Enum.Parse(typeof(AddonProviderType), value, true); }
-                            catch (Exception) { ProviderType = AddonProviderType.FirefallForums; }
+                            // Old files name an online provider. Those are ignored; the addon still loads.
                             break;
                         case "installed":
                             InstalledFilesList.Add(value);
@@ -298,7 +295,6 @@ namespace Meldii.Views
                 ini.WriteLine(string.Format("url={0}", AddonPage));
                 ini.WriteLine(string.Format("destination={0}", Destination));
                 ini.WriteLine(string.Format("description={0}", Description));
-                ini.WriteLine(string.Format("providertype={0}", ProviderType.ToString()));
 
                 if (!string.IsNullOrEmpty(Source))
                     ini.WriteLine(string.Format("source={0}", Source));
