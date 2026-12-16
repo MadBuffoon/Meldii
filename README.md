@@ -1,6 +1,6 @@
 # Meldii
 
-Offline addon manager for Firefall. This is a revival of the MIT-licensed Meldii app (originally by Arkii, forked from GoomiiV2/Meldii). It runs on .NET 8. Network calls happen only when GitHub addon updates are turned on in Settings.
+Offline addon manager for Firefall. This is a revival of the MIT-licensed Meldii app (originally by Arkii, forked from GoomiiV2/Meldii). It runs on .NET 8. Network calls happen only when GitHub updates are turned on in Settings.
 
 ![Meldii](Media/ss1.png)
 
@@ -49,7 +49,9 @@ If Firefall is in a protected folder such as Program Files, Meldii asks to resta
 
 ## Getting addon updates from GitHub (optional)
 
-Updates are off by default. A user turns them on in Settings with **Check GitHub for addon updates**. Until that box is ticked, Meldii does not contact GitHub.
+Updates are off by default. A user turns them on in Settings with **Check GitHub for updates**. Until that box is ticked, Meldii does not contact GitHub.
+
+The same switch also checks for a newer Meldii. That check only asks which release is current. Meldii downloads a new copy after you choose Update, then you can restart. Not now leaves a note in the window for this session.
 
 In `melder_info.ini`, set `URL` (or `UPDATEURL`) to `https://github.com/<owner>/<repo>`.
 

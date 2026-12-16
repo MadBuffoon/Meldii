@@ -52,6 +52,71 @@ namespace Meldii.Views
             SettingsView.PropertyChanged += SettingsView_PropertyChanged;
         }
 
+        private bool _MeldiiNoticeVisible;
+        private bool _MeldiiReleaseLinkVisible;
+        private bool _MeldiiRestartVisible;
+        private string _MeldiiNoticeText = "";
+        private string _MeldiiReleaseUrl = "";
+
+        public bool MeldiiNoticeVisible
+        {
+            get { return _MeldiiNoticeVisible; }
+        }
+
+        public bool MeldiiReleaseLinkVisible
+        {
+            get { return _MeldiiReleaseLinkVisible; }
+        }
+
+        public bool MeldiiRestartVisible
+        {
+            get { return _MeldiiRestartVisible; }
+        }
+
+        public string MeldiiNoticeText
+        {
+            get { return _MeldiiNoticeText; }
+        }
+
+        public string MeldiiReleaseUrl
+        {
+            get { return _MeldiiReleaseUrl; }
+        }
+
+        public void ShowMeldiiAvailable(string version, string pageUrl)
+        {
+            _MeldiiReleaseUrl = pageUrl ?? "";
+            _MeldiiNoticeText = "Meldii v" + version + " is available";
+            _MeldiiRestartVisible = false;
+            _MeldiiReleaseLinkVisible = true;
+            _MeldiiNoticeVisible = true;
+            NotifyMeldiiNotice();
+        }
+
+        public void ShowMeldiiRestart(string version)
+        {
+            _MeldiiNoticeText = "Meldii updated to v" + version + ". Restart to use it.";
+            _MeldiiRestartVisible = true;
+            _MeldiiReleaseLinkVisible = false;
+            _MeldiiNoticeVisible = true;
+            NotifyMeldiiNotice();
+        }
+
+        public void DismissMeldiiNotice()
+        {
+            _MeldiiNoticeVisible = false;
+            NotifyPropertyChanged("MeldiiNoticeVisible");
+        }
+
+        private void NotifyMeldiiNotice()
+        {
+            NotifyPropertyChanged("MeldiiNoticeText");
+            NotifyPropertyChanged("MeldiiNoticeVisible");
+            NotifyPropertyChanged("MeldiiReleaseLinkVisible");
+            NotifyPropertyChanged("MeldiiRestartVisible");
+            NotifyPropertyChanged("MeldiiReleaseUrl");
+        }
+
         public bool CanUpdateAll
         {
             get
