@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using Common.WPF;
 using Meldii.AddonProviders;
 
@@ -46,6 +48,57 @@ namespace Meldii.Views
             SettingsView = new SettingsView();
             StatusMessage = "Loading addon library...";
             LocalAddons = new SortableObservableCollection<AddonMetaData>();
+            LocalAddons.CollectionChanged += LocalAddons_CollectionChanged;
+            SettingsView.PropertyChanged += SettingsView_PropertyChanged;
+        }
+
+        public bool CanUpdateAll
+        {
+            get
+            {
+                return SettingsView != null
+                    && SettingsView.CheckGitHubUpdates
+                    && LocalAddons != null
+                    && LocalAddons.Any(a => a.HasGithubUpdate);
+            }
+        }
+
+        private void SettingsView_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "CheckGitHubUpdates")
+                NotifyPropertyChanged("CanUpdateAll");
+        }
+
+        private void LocalAddons_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null)
+            {
+                foreach (AddonMetaData addon in e.OldItems)
+                    addon.PropertyChanged -= Addon_PropertyChanged;
+            }
+            if (e.NewItems != null)
+            {
+                foreach (AddonMetaData addon in e.NewItems)
+                {
+                    addon.PropertyChanged -= Addon_PropertyChanged;
+                    addon.PropertyChanged += Addon_PropertyChanged;
+                }
+            }
+            if (e.Action == NotifyCollectionChangedAction.Reset && LocalAddons != null)
+            {
+                foreach (AddonMetaData addon in LocalAddons)
+                {
+                    addon.PropertyChanged -= Addon_PropertyChanged;
+                    addon.PropertyChanged += Addon_PropertyChanged;
+                }
+            }
+            NotifyPropertyChanged("CanUpdateAll");
+        }
+
+        private void Addon_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "HasGithubUpdate")
+                NotifyPropertyChanged("CanUpdateAll");
         }
 
         public void SortAddonList()

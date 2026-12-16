@@ -61,7 +61,10 @@ namespace Meldii
 
                         string remote = StripLeadingV(release.Tag);
                         bool newer = IsNewer(remote, addon.Version);
-                        SetMarker(addon, newer ? remote : "", newer ? release.ZipUrl : null);
+                        string releasePage = release.PageUrl;
+                        if (string.IsNullOrWhiteSpace(releasePage))
+                            releasePage = "https://github.com/" + owner + "/" + repo + "/releases";
+                        SetMarker(addon, newer ? remote : "", newer ? release.ZipUrl : null, newer ? releasePage : null);
                         if (newer && string.IsNullOrEmpty(release.ZipUrl))
                         {
                             problems++;
@@ -109,14 +112,39 @@ namespace Meldii
             }
         }
 
-        public static async Task UpdateAddonAsync(MainViewModel view, AddonMetaData addon)
+        public static void OpenReleasePage(AddonMetaData addon)
+        {
+            if (addon == null)
+                return;
+            string url = addon.ReleasePageUrl;
+            string owner;
+            string repo;
+            if (string.IsNullOrWhiteSpace(url) && TryParseRepo(addon.UpdateURL, out owner, out repo))
+                url = "https://github.com/" + owner + "/" + repo + "/releases";
+            if (string.IsNullOrWhiteSpace(url))
+                return;
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Open release page: " + ex.Message);
+            }
+        }
+
+        public static async Task<bool> UpdateAddonAsync(MainViewModel view, AddonMetaData addon)
         {
             if (!UpdatesAllowed(view) || addon == null || !addon.HasGithubUpdate)
-                return;
+                return false;
             if (string.IsNullOrWhiteSpace(addon.DownloadURL) || !IsGitHubDownload(addon.DownloadURL))
             {
-                view.StatusMessage = addon.Name + ": no GitHub zip to download.";
-                return;
+                Status(view, addon.Name + ": no GitHub zip to download.");
+                return false;
             }
 
             HttpClient http = null;
@@ -128,8 +156,8 @@ namespace Meldii
                 string library = MeldiiSettings.Self.AddonLibaryPath;
                 if (string.IsNullOrWhiteSpace(library))
                 {
-                    view.StatusMessage = "Set an addon library folder before updating.";
-                    return;
+                    Status(view, "Set an addon library folder before updating.");
+                    return false;
                 }
                 Directory.CreateDirectory(library);
 
@@ -146,14 +174,14 @@ namespace Meldii
                         string limited = addon.Name + ": GitHub rate limit (HTTP 403). Try again later.";
                         Debug.WriteLine(limited);
                         Status(view, limited);
-                        return;
+                        return false;
                     }
                     if (!response.IsSuccessStatusCode)
                     {
                         string message = addon.Name + ": download failed (" + (int)response.StatusCode + ").";
                         Debug.WriteLine(message);
                         Status(view, message);
-                        return;
+                        return false;
                     }
                     using (Stream input = await response.Content.ReadAsStreamAsync())
                     using (FileStream output = File.Create(temp))
@@ -167,9 +195,10 @@ namespace Meldii
                     TryDelete(temp);
                     Status(view, addon.Name + ": downloaded zip has no melder_info.ini.");
                     Debug.WriteLine(addon.Name + ": downloaded zip has no melder_info.ini.");
-                    return;
+                    return false;
                 }
 
+                bool ok = false;
                 string finish = null;
                 Action swap = delegate
                 {
@@ -200,6 +229,7 @@ namespace Meldii
                     if (wasInstalled && installed != null)
                         installed.IsEnabled = true;
                     finish = "Updated " + addon.Name + " to " + addon.AvailableVersion + ". The old zip was removed from the library.";
+                    ok = true;
                 };
 
                 if (App.Current != null && !App.Current.Dispatcher.CheckAccess())
@@ -207,6 +237,7 @@ namespace Meldii
                 else
                     swap();
                 Status(view, finish);
+                return ok;
             }
             catch (Exception ex)
             {
@@ -214,6 +245,7 @@ namespace Meldii
                 Debug.WriteLine(message);
                 Debug.WriteLine(ex.ToString());
                 Status(view, message);
+                return false;
             }
             finally
             {
@@ -306,7 +338,7 @@ namespace Meldii
                     }
                 }
 
-                return new ReleaseInfo { Tag = release.TagName.Trim(), ZipUrl = zip };
+                return new ReleaseInfo { Tag = release.TagName.Trim(), ZipUrl = zip, PageUrl = release.HtmlUrl };
             }
         }
 
@@ -378,11 +410,12 @@ namespace Meldii
             return Version.TryParse(parsed, out version);
         }
 
-        private static void SetMarker(AddonMetaData addon, string available, string zipUrl)
+        private static void SetMarker(AddonMetaData addon, string available, string zipUrl, string pageUrl)
         {
             Action apply = delegate
             {
                 addon.DownloadURL = zipUrl;
+                addon.ReleasePageUrl = pageUrl;
                 addon.AvailableVersion = available ?? "";
                 addon.IsUptoDate = string.IsNullOrEmpty(available);
             };
@@ -394,7 +427,7 @@ namespace Meldii
 
         private static void ClearMarker(AddonMetaData addon)
         {
-            SetMarker(addon, "", null);
+            SetMarker(addon, "", null, null);
         }
 
         private static void SetUpdating(AddonMetaData addon, bool updating)
@@ -467,12 +500,15 @@ namespace Meldii
         {
             public string Tag;
             public string ZipUrl;
+            public string PageUrl;
         }
 
         private class GitHubRelease
         {
             [JsonPropertyName("tag_name")]
             public string TagName { get; set; }
+            [JsonPropertyName("html_url")]
+            public string HtmlUrl { get; set; }
             [JsonPropertyName("assets")]
             public List<GitHubAsset> Assets { get; set; }
         }

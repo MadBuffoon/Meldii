@@ -258,20 +258,49 @@ namespace Meldii
 
         private async void Btt_UpdateAddon(object sender, MouseButtonEventArgs e)
         {
+            AddonMetaData addon = null;
+            var source = sender as FrameworkElement;
+            if (source != null)
+                addon = source.DataContext as AddonMetaData;
+            if (addon == null && ViewModel != null)
+                addon = ViewModel.SelectedAddon;
+            if (ViewModel == null || addon == null || !addon.HasGithubUpdate)
+                return;
+            await GithubAddonUpdates.UpdateAddonAsync(ViewModel, addon);
+        }
+
+        private void Btt_UpdateAll(object sender, MouseButtonEventArgs e)
+        {
+            if (ViewModel == null || !ViewModel.CanUpdateAll)
+                return;
+            var review = new UpdateReviewWindow(ViewModel);
+            review.Owner = this;
+            review.ShowDialog();
+        }
+
+        private void Btt_OpenReleasePage(object sender, MouseButtonEventArgs e)
+        {
             if (ViewModel == null || ViewModel.SelectedAddon == null)
                 return;
-            await GithubAddonUpdates.UpdateAddonAsync(ViewModel, ViewModel.SelectedAddon);
+            GithubAddonUpdates.OpenReleasePage(ViewModel.SelectedAddon);
         }
 
         private void AddonList_ContextMenuOpening(object sender, System.Windows.Controls.ContextMenuEventArgs e)
         {
-            if (UpdateMenuText == null)
-                return;
             AddonMetaData addon = ViewModel == null ? null : ViewModel.SelectedAddon;
             bool canUpdate = addon != null && addon.HasGithubUpdate && MeldiiSettings.Self.CheckGitHubUpdates;
-            UpdateMenuItem.IsEnabled = canUpdate;
-            UpdateMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
-            UpdateMenuText.Text = canUpdate ? addon.GithubUpdateLabel : "Update from GitHub";
+            if (UpdateMenuItem != null)
+            {
+                UpdateMenuItem.IsEnabled = canUpdate;
+                UpdateMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
+            }
+            if (UpdateMenuText != null)
+                UpdateMenuText.Text = canUpdate ? addon.GithubUpdateLabel : "Update from GitHub";
+            if (OpenReleaseMenuItem != null)
+            {
+                OpenReleaseMenuItem.IsEnabled = canUpdate;
+                OpenReleaseMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
 
         private void Btt_CreateAddonInfo(object sender, RoutedEventArgs e)

@@ -28,6 +28,7 @@ namespace Meldii.Views
         public string ZipName { get; set; }
         public bool IsPendingDelete = false;
         public string DownloadURL = null;
+        public string ReleasePageUrl = null;
         public bool _IsUpdating = false;
 
         private string _UpdateURL;

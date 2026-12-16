@@ -555,6 +555,7 @@ namespace Meldii.AddonProviders
             foreach (AddonMetaData addon in MainView.LocalAddons.ToArray())
             {
                 addon.DownloadURL = null;
+                addon.ReleasePageUrl = null;
                 addon.AvailableVersion = "";
                 addon.IsUptoDate = true;
                 addon.IsUpdating = false;
