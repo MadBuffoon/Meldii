@@ -34,13 +34,14 @@
                             <TextBlock Text="{Binding Versions}"/>
                             <TextBlock Text="{Binding RowStatus}" Opacity="0.8"/>
                         </StackPanel>
-                        <DockPanel Grid.Column="2" Style="{StaticResource HeaderLink}" VerticalAlignment="Center" MouseDown="OpenRelease_Click">
-                            <Label Content="Release page" VerticalAlignment="Center" Margin="0" Padding="2,0" FontFamily="Verdana" FontWeight="Bold"/>
-                            <Rectangle VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
+                        <DockPanel Grid.Column="2" Style="{StaticResource HeaderLink}" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   LastChildFill="True" MouseDown="OpenRelease_Click">
+                            <Rectangle DockPanel.Dock="Left" VerticalAlignment="Center" Width="12" Height="12" Margin="0,0,4,0">
                                 <Rectangle.Fill>
                                     <VisualBrush Visual="{StaticResource appbar_page}"/>
                                 </Rectangle.Fill>
                             </Rectangle>
+                            <TextBlock Text="Release page" VerticalAlignment="Center" FontFamily="Verdana" FontWeight="Bold" TextWrapping="NoWrap"/>
                         </DockPanel>
                     </Grid>
                 </DataTemplate>
