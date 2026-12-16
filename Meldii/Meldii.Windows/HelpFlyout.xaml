@@ -38,8 +38,10 @@
                                Text="2. Drag the zip onto this window, or copy it into the addon library folder. The default folder is %LOCALAPPDATA%\Melder\addons." />
                     <TextBlock TextWrapping="Wrap" Margin="10"
                                Text="3. Tick the addon to install it. Untick it to remove it. Addons go in Documents\Firefall\Addons. Mods are copied into the Firefall folder, and the files they replace are backed up first." />
+                    <TextBlock TextWrapping="Wrap" Margin="10,0"
+                               Text="If a zip has no melder_info.ini, Meldii asks whether to create one. Create Addon Info opens the same form. Title and destination are required. Saving from a drop puts the ini into a library copy and leaves the original zip alone." />
                     <TextBlock TextWrapping="Wrap" Margin="10,0,10,10"
-                               Text="Right-click an addon to delete it from the library or to open the folder it was installed to." />
+                               Text="Right-click an addon to edit its info, delete it from the library, or open the folder it was installed to." />
                 </StackPanel>
             </Expander>
         </Grid>

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -12,6 +13,7 @@ using MahApps.Metro.Controls;
 using MahApps.Metro.Controls.Dialogs;
 using Meldii.AddonProviders;
 using Meldii.DataStructures;
+using Meldii.Windows;
 
 namespace Meldii
 {
@@ -121,49 +123,118 @@ namespace Meldii
                 return;
 
             string[] docPath = (string[])e.Data.GetData(DataFormats.FileDrop);
-            var controller = await this.ShowProgressAsync("Please wait...", "Copying addons to library");
-
-            var worker = new Thread(new ThreadStart(delegate
+            string library = MeldiiSettings.Self.AddonLibaryPath;
+            if (string.IsNullOrWhiteSpace(library))
             {
-                try
+                ShowAlert("Addon library", "Set an addon library folder in Settings first.");
+                return;
+            }
+
+            Directory.CreateDirectory(library);
+
+            var ready = new List<string>();
+            var needsInfo = new List<string>();
+            foreach (string file in docPath)
+            {
+                if (!string.Equals(Path.GetExtension(file), ".zip", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string dest = Path.Combine(library, Path.GetFileName(file));
+                bool sameFile = string.Equals(Path.GetFullPath(file), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase);
+                ZipIniState state = MelderInfoDocument.Inspect(file);
+                if (state == ZipIniState.Unreadable)
                 {
-                    string library = MeldiiSettings.Self.AddonLibaryPath;
-                    if (string.IsNullOrWhiteSpace(library))
-                        return;
+                    ShowAlert("Could not open zip", "Meldii could not read " + Path.GetFileName(file) + ".");
+                    continue;
+                }
+                if (state == ZipIniState.Missing)
+                    needsInfo.Add(file);
+                else if (!sameFile)
+                    ready.Add(file);
+            }
 
-                    Directory.CreateDirectory(library);
-
-                    foreach (string file in docPath)
+            if (ready.Count > 0)
+            {
+                var controller = await this.ShowProgressAsync("Please wait...", "Copying addons to library");
+                var done = new TaskCompletionSource<bool>();
+                var worker = new Thread(new ThreadStart(delegate
+                {
+                    try
                     {
-                        try
+                        foreach (string file in ready)
                         {
-                            if (!string.Equals(Path.GetExtension(file), ".zip", StringComparison.OrdinalIgnoreCase))
-                                continue;
-
-                            string dest = Path.Combine(library, Path.GetFileName(file));
-                            if (string.Equals(Path.GetFullPath(file), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
-                                continue;
-
-                            if (File.Exists(dest))
-                                File.Delete(dest);
-                            File.Copy(file, dest);
-                        }
-                        catch (Exception)
-                        {
+                            try
+                            {
+                                string dest = Path.Combine(library, Path.GetFileName(file));
+                                if (File.Exists(dest))
+                                    File.Delete(dest);
+                                File.Copy(file, dest);
+                            }
+                            catch (Exception)
+                            {
+                            }
                         }
                     }
-                }
-                catch (Exception)
-                {
-                }
-                finally
-                {
-                    Dispatcher.Invoke(() => controller.CloseAsync());
-                }
-            }));
+                    finally
+                    {
+                        done.TrySetResult(true);
+                    }
+                }));
+                worker.IsBackground = true;
+                worker.Start();
+                await done.Task;
+                await controller.CloseAsync();
+            }
 
-            worker.IsBackground = true;
-            worker.Start();
+            foreach (string file in needsInfo)
+                await OfferAddonInfoForDrop(file, library);
+        }
+
+        private async Task OfferAddonInfoForDrop(string sourceZip, string library)
+        {
+            string dest = Path.Combine(library, Path.GetFileName(sourceZip));
+            bool sameFile = string.Equals(Path.GetFullPath(sourceZip), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase);
+
+            bool create = await ShowMessageDialogYesNo(
+                "No addon info",
+                Path.GetFileName(sourceZip) + " has no melder_info.ini, so it is not in the list yet.\n\nCreate one now? You can fill in the name and where it should install.");
+            if (!create)
+            {
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = string.Format("Left {0} unchanged.", Path.GetFileName(sourceZip));
+                return;
+            }
+
+            var editor = new AddonInfoWindow();
+            editor.Owner = this;
+            editor.PrepareForLibraryZip(sourceZip, dest, !sameFile);
+            editor.ShowDialog();
+        }
+
+        private void Btt_CreateAddonInfo(object sender, RoutedEventArgs e)
+        {
+            var editor = new AddonInfoWindow();
+            editor.Owner = this;
+            editor.LoadBlank();
+            editor.ShowDialog();
+        }
+
+        private void Btt_EditAddonInfo(object sender, MouseButtonEventArgs e)
+        {
+            if (ViewModel == null || ViewModel.SelectedAddon == null || string.IsNullOrEmpty(ViewModel.SelectedAddon.ZipName))
+            {
+                ShowAlert("Edit addon info", "Select an addon in the list first.");
+                return;
+            }
+
+            var editor = new AddonInfoWindow();
+            editor.Owner = this;
+            if (!editor.LoadFromZip(ViewModel.SelectedAddon.ZipName))
+            {
+                ShowAlert("Edit addon info", "Could not read melder_info.ini from " + Path.GetFileName(ViewModel.SelectedAddon.ZipName) + ".");
+                return;
+            }
+            editor.ShowDialog();
         }
 
         private void Btt_OpenAddonLibrary_Click(object sender, RoutedEventArgs e)

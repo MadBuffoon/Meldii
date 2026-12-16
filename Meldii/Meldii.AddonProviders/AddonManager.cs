@@ -9,6 +9,7 @@ using System.Threading;
 using System.Windows;
 using Meldii.DataStructures;
 using Meldii.Views;
+using Meldii.Windows;
 
 namespace Meldii.AddonProviders
 {
@@ -27,6 +28,9 @@ namespace Meldii.AddonProviders
         public static AddonManager Self = null;
         private MainViewModel MainView = null;
         private FileSystemWatcher AddonLibaryWatcher = null;
+        private readonly List<string> ZipsMissingIni = new List<string>();
+        private readonly HashSet<string> DeclinedIni = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private bool PromptingMissingIni = false;
 
         public AddonManager(MainViewModel mainView)
         {
@@ -74,16 +78,22 @@ namespace Meldii.AddonProviders
                 if (!Directory.Exists(path))
                     Directory.CreateDirectory(path);
 
+                ZipsMissingIni.Clear();
                 foreach (string fileName in Directory.GetFiles(path, "*.zip"))
                 {
                     AddonMetaData addon = ParseZipForIni(fileName);
                     if (addon == null)
+                    {
+                        if (!DeclinedIni.Contains(fileName) && MelderInfoDocument.Inspect(fileName) == ZipIniState.Missing)
+                            ZipsMissingIni.Add(fileName);
                         continue;
+                    }
 
                     addon.ZipName = fileName;
                     addon.CheckIfAddonOrMod();
                     MainView.LocalAddons.Add(addon);
                 }
+                ScheduleMissingIniPrompt();
 
                 MainView.StatusMessage = MainView.LocalAddons.Count == 0
                     ? "Library is empty. Drop a .zip onto the window to add an addon."
@@ -460,10 +470,24 @@ namespace Meldii.AddonProviders
                     AddonMetaData addon = ParseZipForIni(e.FullPath);
                     if (addon == null)
                     {
-                        App.Current.Dispatcher.Invoke((Action)delegate
+                        ZipIniState state = MelderInfoDocument.Inspect(e.FullPath);
+                        if (state == ZipIniState.Missing && !DeclinedIni.Contains(e.FullPath))
                         {
-                            MainView.StatusMessage = string.Format("Skipped {0}. No {1} inside the zip.", Path.GetFileName(e.FullPath), Statics.MelderInfoFileName);
-                        });
+                            string found = e.FullPath;
+                            App.Current.Dispatcher.BeginInvoke((Action)delegate
+                            {
+                                PromptForMissingIni(new List<string> { found });
+                            });
+                        }
+                        else
+                        {
+                            App.Current.Dispatcher.Invoke((Action)delegate
+                            {
+                                MainView.StatusMessage = state == ZipIniState.Unreadable
+                                    ? string.Format("Could not open {0}.", Path.GetFileName(e.FullPath))
+                                    : string.Format("Skipped {0}. No {1} inside the zip.", Path.GetFileName(e.FullPath), Statics.MelderInfoFileName);
+                            });
+                        }
                         return;
                     }
 
@@ -472,6 +496,8 @@ namespace Meldii.AddonProviders
 
                     App.Current.Dispatcher.Invoke((Action)delegate
                     {
+                        if (AlreadyListed(e.FullPath))
+                            return;
                         MainView.LocalAddons.Add(addon);
                         MainView.SortAddonList();
                         MainView.StatusMessage = string.Format("Added {0} to the library", addon.Name);
@@ -505,6 +531,7 @@ namespace Meldii.AddonProviders
                 return;
 
             addon.IsPendingDelete = true;
+            DeclinedIni.Remove(e.FullPath);
             App.Current.Dispatcher.BeginInvoke((Action)delegate
             {
                 if (!MainView.LocalAddons.Contains(addon))
@@ -514,6 +541,141 @@ namespace Meldii.AddonProviders
                 if (idx >= 0 && idx < MainView.LocalAddons.Count)
                     MainView.LocalAddons.RemoveAt(idx);
             });
+        }
+
+        public void WithoutWatcher(Action action)
+        {
+            bool raise = AddonLibaryWatcher != null && AddonLibaryWatcher.EnableRaisingEvents;
+            if (AddonLibaryWatcher != null)
+                AddonLibaryWatcher.EnableRaisingEvents = false;
+            try
+            {
+                action();
+            }
+            finally
+            {
+                if (AddonLibaryWatcher != null && raise)
+                    AddonLibaryWatcher.EnableRaisingEvents = true;
+            }
+        }
+
+        public void ReloadZip(string zipPath)
+        {
+            if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))
+                return;
+
+            AddonMetaData addon = ParseZipForIni(zipPath);
+            if (addon == null)
+                return;
+
+            addon.ZipName = zipPath;
+            addon.CheckIfAddonOrMod();
+
+            Action apply = delegate
+            {
+                AddonMetaData existing = MainView.LocalAddons.FirstOrDefault(x =>
+                    string.Equals(x.ZipName, zipPath, StringComparison.OrdinalIgnoreCase));
+                bool enabled = existing != null && existing.IsEnabled;
+                if (existing != null)
+                    MainView.LocalAddons.Remove(existing);
+
+                bool previous = Statics.SuppressAddonActions;
+                Statics.SuppressAddonActions = true;
+                try
+                {
+                    addon.IsEnabled = enabled;
+                }
+                finally
+                {
+                    Statics.SuppressAddonActions = previous;
+                }
+
+                MainView.LocalAddons.Add(addon);
+                MainView.SortAddonList();
+                MainView.StatusMessage = string.Format("Added {0} to the library", addon.Name);
+            };
+
+            if (App.Current.Dispatcher.CheckAccess())
+                apply();
+            else
+                App.Current.Dispatcher.Invoke(apply);
+        }
+
+        private bool AlreadyListed(string zipPath)
+        {
+            return MainView.LocalAddons.Any(x => string.Equals(x.ZipName, zipPath, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void ScheduleMissingIniPrompt()
+        {
+            if (ZipsMissingIni.Count == 0)
+                return;
+
+            var batch = new List<string>(ZipsMissingIni);
+            ZipsMissingIni.Clear();
+            App.Current.Dispatcher.BeginInvoke((Action)delegate
+            {
+                PromptForMissingIni(batch);
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private async void PromptForMissingIni(List<string> zipPaths)
+        {
+            if (zipPaths == null || zipPaths.Count == 0 || PromptingMissingIni)
+            {
+                if (zipPaths != null && PromptingMissingIni)
+                {
+                    foreach (string path in zipPaths)
+                    {
+                        if (!ZipsMissingIni.Contains(path))
+                            ZipsMissingIni.Add(path);
+                    }
+                    return;
+                }
+                return;
+            }
+
+            PromptingMissingIni = true;
+            try
+            {
+                foreach (string zipPath in zipPaths)
+                {
+                    if (string.IsNullOrWhiteSpace(zipPath) || DeclinedIni.Contains(zipPath) || !File.Exists(zipPath))
+                        continue;
+                    if (MelderInfoDocument.Inspect(zipPath) != ZipIniState.Missing)
+                    {
+                        if (MelderInfoDocument.Inspect(zipPath) == ZipIniState.Present)
+                            ReloadZip(zipPath);
+                        continue;
+                    }
+
+                    bool create = await MainWindow.ShowMessageDialogYesNo(
+                        "No addon info",
+                        Path.GetFileName(zipPath) + " has no melder_info.ini, so it is not in the list yet.\n\nCreate one now? You can fill in the name and where it should install.");
+                    if (!create)
+                    {
+                        DeclinedIni.Add(zipPath);
+                        MainView.StatusMessage = string.Format("Left {0} unchanged.", Path.GetFileName(zipPath));
+                        continue;
+                    }
+
+                    var editor = new AddonInfoWindow();
+                    editor.Owner = MainWindow.Self;
+                    editor.PrepareForLibraryZip(zipPath, zipPath, false);
+                    bool? saved = editor.ShowDialog();
+                    if (saved != true)
+                    {
+                        DeclinedIni.Add(zipPath);
+                        MainView.StatusMessage = string.Format("Left {0} unchanged.", Path.GetFileName(zipPath));
+                    }
+                }
+            }
+            finally
+            {
+                PromptingMissingIni = false;
+                if (ZipsMissingIni.Count > 0)
+                    ScheduleMissingIniPrompt();
+            }
         }
     }
 }

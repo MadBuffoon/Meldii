@@ -1,0 +1,93 @@
+<Controls:MetroWindow
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:Controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+        x:Class="Meldii.Windows.AddonInfoWindow"
+        Title="Addon Info"
+        Width="560" Height="680" MinWidth="480" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        GlowBrush="{DynamicResource MahApps.Brushes.Accent}"
+        FontFamily="Verdana"
+        ResizeMode="CanResize">
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="This is the melder_info.ini stored inside an addon zip. Meldii reads it to name the addon and decide where it installs. Nothing here is downloaded."/>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Label Content="Title" Padding="0,4,0,0"/>
+                <TextBox x:Name="TitleBox" ToolTip="Name shown in the addon list. Required." TextChanged="FieldChanged"/>
+
+                <Label Content="Author" Padding="0,8,0,0"/>
+                <TextBox x:Name="AuthorBox" ToolTip="Who made the addon." TextChanged="FieldChanged"/>
+
+                <Label Content="Version" Padding="0,8,0,0"/>
+                <TextBox x:Name="VersionBox" ToolTip="Addon version, such as 1.0 or 1.5. Leave blank to use 1.0." TextChanged="FieldChanged"/>
+
+                <Label Content="Compatible patch" Padding="0,8,0,0"/>
+                <TextBox x:Name="CompatibleBox" ToolTip="Firefall patch this was made for, such as 0.7.1679. Saved as COMPATIBLE. PATCH is the same key." TextChanged="FieldChanged"/>
+
+                <Label Content="Page address" Padding="0,8,0,0"/>
+                <TextBox x:Name="UrlBox" ToolTip="Optional page for the addon. Meldii stores this text and does not open it." TextChanged="FieldChanged"/>
+
+                <Label Content="Destination" Padding="0,8,0,0"/>
+                <ComboBox x:Name="DestBox" IsEditable="True" ToolTip="Folder the files install into. Required. A normal addon uses gui/components/MainUI/Addons, which goes under Documents\Firefall\Addons." SelectionChanged="FieldChanged"/>
+                <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.8"
+                           Text="Normal addon: gui/components/MainUI/Addons. Use a different folder only if the zip replaces files inside the game."/>
+
+                <Label Content="Description" Padding="0,8,0,0"/>
+                <TextBox x:Name="DescBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" VerticalScrollBarVisibility="Auto"
+                         ToolTip="What the addon does. Extra lines are kept. A line that contains = is read as another field, so keep those out of the description."
+                         TextChanged="FieldChanged"/>
+
+                <Expander Header="Advanced" Margin="0,12,0,0" IsExpanded="False">
+                    <StackPanel Margin="0,8,0,0">
+                        <Label Content="Source" Padding="0"/>
+                        <TextBox x:Name="SourceBox" ToolTip="Optional note about where the files came from. Saved as SOURCE." TextChanged="FieldChanged"/>
+
+                        <Label Content="Update address" Padding="0,8,0,0"/>
+                        <TextBox x:Name="UpdateUrlBox" ToolTip="Old update or download address (UPDATEURL or DLURL). Meldii stores it and does not download it." TextChanged="FieldChanged"/>
+
+                        <Label Content="Provider" Padding="0,8,0,0"/>
+                        <ComboBox x:Name="ProviderBox" ToolTip="Old download method. Leave FirefallForums unless the ini already uses Git or DirectDownload." SelectionChanged="FieldChanged"/>
+
+                        <Label Content="Remove" Padding="0,8,0,0"/>
+                        <TextBox x:Name="RemoveBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto"
+                                 ToolTip="One game file per line to delete when this mod is installed. Saved as REMOVE. A list here makes the zip a mod."
+                                 TextChanged="FieldChanged"/>
+
+                        <Label Content="Ignore" Padding="0,8,0,0"/>
+                        <TextBox x:Name="IgnoreBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto"
+                                 ToolTip="One file per line to leave in the zip and not install. Saved as IGNORE. melder_info.ini is always skipped."
+                                 TextChanged="FieldChanged"/>
+
+                        <Label Content="Installed files" Padding="0,8,0,0"/>
+                        <TextBox x:Name="InstalledBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto"
+                                 ToolTip="One path per line that Meldii recorded when the addon was enabled. Usually leave this empty. Saved as INSTALLED."
+                                 TextChanged="FieldChanged"/>
+                    </StackPanel>
+                </Expander>
+
+                <Label Content="Ini preview" Padding="0,12,0,0"/>
+                <TextBox x:Name="PreviewBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140"
+                         FontFamily="Consolas" VerticalScrollBarVisibility="Auto"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <WrapPanel Grid.Row="2" Margin="0,10,0,0">
+            <Button x:Name="SaveLibraryButton" Content="Save and Add to Library" Margin="0,0,8,8" Padding="10,4" Click="SaveLibrary_Click"/>
+            <Button Content="Save as .ini" Margin="0,0,8,8" Padding="10,4" Click="SaveFile_Click"/>
+            <Button Content="Add into a .zip" Margin="0,0,8,8" Padding="10,4" Click="AddToZip_Click"/>
+            <Button Content="Copy" Margin="0,0,8,8" Padding="10,4" Click="Copy_Click"/>
+            <Button Content="Cancel" Margin="0,0,8,8" Padding="10,4" IsCancel="True" Click="Cancel_Click"/>
+        </WrapPanel>
+    </Grid>
+</Controls:MetroWindow>

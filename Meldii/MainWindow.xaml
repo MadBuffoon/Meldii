@@ -73,6 +73,8 @@
             </Grid.ColumnDefinitions>
 
             <Grid Grid.Column="0" Margin="0,1,0,0">
+                <Button Content="Create Addon Info" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,0,0,0" Padding="8,2" Click="Btt_CreateAddonInfo"
+                        ToolTip="Write a melder_info.ini. Title and destination are required."/>
                 <DockPanel VerticalAlignment="Top" HorizontalAlignment="Center" MouseDown="Btt_OpenAddonLibrary_Click">
                     <Label Content="Addon Library" VerticalAlignment="Top" Margin="0" FontFamily="Verdana" FontWeight="Bold" HorizontalAlignment="Center"/>
                     <Rectangle VerticalAlignment="Center" Margin="0" HorizontalAlignment="Left" Width="12" Height="12">
@@ -126,6 +128,15 @@
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <StackPanel Orientation="Horizontal" MouseDown="Btt_EditAddonInfo">
+                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
+                                    <Rectangle.Fill>
+                                        <VisualBrush Visual="{StaticResource appbar_edit}" />
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <TextBlock Margin="-5 0 0 0" Text="Edit Addon Info"/>
+                            </StackPanel>
+
                             <StackPanel Orientation="Horizontal" MouseDown="AddonDeleteFromLibrary">
                                 <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
                                     <Rectangle.Fill>
