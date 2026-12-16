@@ -81,6 +81,10 @@ DESTINATION=gui/components/MainUI/Addons
 DESCRIPTION=Shows your health, ammo, energy and shield info, plus your target info. Movable, scalable, with options.
 ```
 
+![Addon Info form showing Page address](Media/addon-info-url.png)
+
+*In Create Addon Info, put your GitHub repo link in Page address so Meldii can check it for updates.*
+
 ## Build
 
 You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build. A normal build also needs the **.NET 8 Desktop Runtime** to run.
