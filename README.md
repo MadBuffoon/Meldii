@@ -51,7 +51,9 @@ If Firefall is in a protected folder such as Program Files, Meldii asks to resta
 
 Updates are off by default. A user turns them on in Settings with **Check GitHub for updates**. Until that box is ticked, Meldii does not contact GitHub.
 
-The same switch also checks for a newer Meldii. That check only asks which release is current. Meldii downloads a new copy after you choose Update, then you can restart. Not now leaves a note in the window for this session.
+The same switch also checks for a newer Meldii. When **Check GitHub for updates** is on, Meldii checks for a new Meldii release at startup. If there is one, it asks **Update**, **Not now**, or **View release notes**. It downloads nothing unless you click Update. After you choose Update, Meldii downloads the new copy, replaces the exe, and offers to restart. Not now leaves a note in the window for this session.
+
+![Meldii update prompt](Media/update-prompt.png)
 
 In `melder_info.ini`, set `URL` (or `UPDATEURL`) to `https://github.com/<owner>/<repo>`.
 
