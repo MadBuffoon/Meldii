@@ -61,6 +61,14 @@ Publish a GitHub release whose tag matches `VERSION`. A leading `v` is fine, suc
 
 Users can then update one addon, or use **Update All**. Update All opens a review window, with a link to each release page, and downloads only what they confirm.
 
+![Addon update available](Media/addon-update-available.png)
+
+*Check for updates shows the newer version on the addon's row, with an Update to button.*
+
+![Review Updates window](Media/review-updates.png)
+
+*Update All opens Review Updates, where you choose which addons to update.*
+
 Working example: [InfoBucket](https://github.com/MadBuffoon/InfoBucket) ([releases](https://github.com/MadBuffoon/InfoBucket/releases)). Its info file is:
 
 ```
