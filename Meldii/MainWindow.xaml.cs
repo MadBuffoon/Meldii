@@ -80,9 +80,12 @@ namespace Meldii
 
             try
             {
-                StartLaunchCommand(program, arguments, install);
+                Process child = StartLaunchCommand(program, arguments, install);
                 if (MeldiiSettings.Self.CloseMeldiiOnFirefallLaunch)
+                {
+                    WaitForLauncherDetach(child);
                     Application.Current.Shutdown();
+                }
             }
             catch (System.ComponentModel.Win32Exception)
             {
@@ -90,7 +93,7 @@ namespace Meldii
             }
         }
 
-        private static void StartLaunchCommand(string program, string arguments, string gamePath)
+        private static Process StartLaunchCommand(string program, string arguments, string gamePath)
         {
             string ext = Path.GetExtension(program ?? "");
             bool script = ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase) || ext.Equals(".bat", StringComparison.OrdinalIgnoreCase);
@@ -104,10 +107,11 @@ namespace Meldii
 
             if (powershell)
             {
-                info.UseShellExecute = false;
-                info.CreateNoWindow = true;
+                // Same start Explorer uses for the ARES shortcut: shell execute, hidden window,
+                // working directory = the .ps1 folder. Do not set CreateNoWindow or Verb.
+                info.UseShellExecute = true;
                 info.WindowStyle = ProcessWindowStyle.Hidden;
-                info.WorkingDirectory = Directory.Exists(gamePath) ? gamePath : Path.GetDirectoryName(program);
+                info.WorkingDirectory = PowerShellWorkingDirectory(info.Arguments, gamePath);
             }
             else if (script || link || uri)
             {
@@ -122,7 +126,112 @@ namespace Meldii
                 info.WorkingDirectory = string.IsNullOrEmpty(dir) ? gamePath : dir;
             }
 
-            Process.Start(info);
+            Debug.WriteLine("Launch program: " + info.FileName);
+            Debug.WriteLine("Launch arguments: " + info.Arguments);
+            Debug.WriteLine("Launch working directory: " + info.WorkingDirectory);
+            if (Statics.IsAdministrator())
+                Debug.WriteLine("Launch note: Meldii is running as administrator, so this process starts with the same rights.");
+
+            Process child = Process.Start(info);
+            if (child == null)
+            {
+                Debug.WriteLine("Launch child id: (none)");
+                return null;
+            }
+
+            try
+            {
+                Debug.WriteLine("Launch child id: " + child.Id);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Launch child id unavailable: " + ex.Message);
+            }
+            return child;
+        }
+
+        private static string PowerShellWorkingDirectory(string arguments, string gamePath)
+        {
+            string ps1 = PathFromFileSwitch(arguments);
+            string ps1Dir = "";
+            if (!string.IsNullOrEmpty(ps1))
+            {
+                try
+                {
+                    ps1Dir = Path.GetDirectoryName(ps1) ?? "";
+                }
+                catch (Exception)
+                {
+                    ps1Dir = "";
+                }
+            }
+
+            if (!string.IsNullOrEmpty(ps1Dir) && Directory.Exists(ps1Dir))
+                return ps1Dir;
+            if (!string.IsNullOrEmpty(gamePath) && Directory.Exists(gamePath))
+                return gamePath;
+            if (!string.IsNullOrEmpty(ps1Dir))
+                return ps1Dir;
+            return gamePath ?? "";
+        }
+
+        private static string PathFromFileSwitch(string arguments)
+        {
+            if (string.IsNullOrEmpty(arguments))
+                return "";
+
+            int at = arguments.IndexOf("-File", StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+                return "";
+
+            string rest = arguments.Substring(at + 5).Trim();
+            if (rest.Length == 0)
+                return "";
+            if (rest[0] == '"')
+            {
+                int end = rest.IndexOf('"', 1);
+                if (end > 1)
+                    return rest.Substring(1, end - 1);
+                return "";
+            }
+
+            int space = rest.IndexOf(' ');
+            return space < 0 ? rest : rest.Substring(0, space);
+        }
+
+        // Keep Meldii alive long enough for ShellExecute to finish detaching the launcher.
+        private static void WaitForLauncherDetach(Process child)
+        {
+            var watch = Stopwatch.StartNew();
+            bool started = false;
+            while (watch.ElapsedMilliseconds < 2000)
+            {
+                if (watch.ElapsedMilliseconds >= 1000 && ChildHasStarted(child))
+                {
+                    started = true;
+                    break;
+                }
+                Thread.Sleep(100);
+            }
+
+            Debug.WriteLine(started
+                ? "Launch: child is running; closing Meldii after " + watch.ElapsedMilliseconds + " ms."
+                : "Launch: waited " + watch.ElapsedMilliseconds + " ms before closing Meldii.");
+        }
+
+        private static bool ChildHasStarted(Process child)
+        {
+            if (child == null)
+                return false;
+            try
+            {
+                child.Refresh();
+                return child.Id > 0 && !child.HasExited;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private void Btt_OpenSettings(object sender, RoutedEventArgs e)

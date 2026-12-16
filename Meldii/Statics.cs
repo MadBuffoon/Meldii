@@ -271,6 +271,7 @@ namespace Meldii
 
         public static string PowerShellArgumentsFor(string ps1Path)
         {
+            // Same arguments as the ARES-35 shortcut, with -File quoted.
             return "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + ps1Path + "\"";
         }
 
