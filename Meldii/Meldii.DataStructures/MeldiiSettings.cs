@@ -15,6 +15,8 @@ namespace Meldii.DataStructures
         public string Theme;
         public string ThemeAccent;
         public bool LaunchFirefallWithSteam = false;
+        public string LaunchCommand = "";
+        public string LaunchArguments = "";
 
         // Left in so settings.json written by older Meldii still loads. Nothing reads these anymore.
         public bool IsMelderProtocolEnabled = false;

@@ -54,41 +54,69 @@ namespace Meldii
 
         private void Btt_LaunchFirefall(object sender, RoutedEventArgs e)
         {
-            LaunchFirefallProcess("FirefallClient.exe");
+            LaunchFirefall();
         }
 
-        public static void LaunchFirefallProcess(string process)
+        public static void LaunchFirefall()
         {
             string install = MeldiiSettings.Self.FirefallInstallPath ?? "";
-            string p = Path.Combine(install, "system", "bin");
-
-            var info = new ProcessStartInfo();
-            info.FileName = Path.Combine(p, process);
-            info.WorkingDirectory = p;
-            info.UseShellExecute = false;
+            string program;
+            string arguments;
+            if (MeldiiSettings.Self.LaunchFirefallWithSteam)
+            {
+                program = Statics.SteamLaunchUrl;
+                arguments = "";
+            }
+            else
+            {
+                Statics.ResolveLaunch(install, out program, out arguments);
+            }
 
             try
             {
-                if (MeldiiSettings.Self.LaunchFirefallWithSteam)
-                {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "steam://run/227700",
-                        UseShellExecute = true
-                    });
-                }
-                else
-                {
-                    Process.Start(info);
-                }
-
+                StartLaunchCommand(program, arguments, install);
                 if (MeldiiSettings.Self.CloseMeldiiOnFirefallLaunch)
                     Application.Current.Shutdown();
             }
             catch (System.ComponentModel.Win32Exception)
             {
-                ShowAlert("Launch error", "Error launching application.\nCould not find " + process + ".\n\nSearch location: " + p);
+                ShowAlert("Launch error", "Could not start:\n" + program + (string.IsNullOrEmpty(arguments) ? "" : "\n" + arguments));
             }
+        }
+
+        private static void StartLaunchCommand(string program, string arguments, string gamePath)
+        {
+            string ext = Path.GetExtension(program ?? "");
+            bool script = ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase) || ext.Equals(".bat", StringComparison.OrdinalIgnoreCase);
+            bool link = ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase);
+            bool powershell = (program ?? "").EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase);
+            bool uri = (program ?? "").IndexOf("://", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            var info = new ProcessStartInfo();
+            info.FileName = program;
+            info.Arguments = arguments ?? "";
+
+            if (powershell)
+            {
+                info.UseShellExecute = false;
+                info.CreateNoWindow = true;
+                info.WindowStyle = ProcessWindowStyle.Hidden;
+                info.WorkingDirectory = Directory.Exists(gamePath) ? gamePath : Path.GetDirectoryName(program);
+            }
+            else if (script || link || uri)
+            {
+                info.UseShellExecute = true;
+                if ((script || link) && Directory.Exists(gamePath))
+                    info.WorkingDirectory = gamePath;
+            }
+            else
+            {
+                info.UseShellExecute = false;
+                string dir = Path.GetDirectoryName(program);
+                info.WorkingDirectory = string.IsNullOrEmpty(dir) ? gamePath : dir;
+            }
+
+            Process.Start(info);
         }
 
         private void Btt_OpenSettings(object sender, RoutedEventArgs e)

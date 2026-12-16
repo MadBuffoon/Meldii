@@ -62,6 +62,8 @@ namespace Meldii
             }
         }
 
+        public const string SteamLaunchUrl = "steam://run/227700";
+
         public static void EnsureSettings()
         {
             var settings = MeldiiSettings.Self;
@@ -73,6 +75,16 @@ namespace Meldii
 
             if (settings.FirefallInstallPath == null)
                 settings.FirefallInstallPath = "";
+
+            if (!IsFirefallInstallValid(settings.FirefallInstallPath))
+            {
+                string found = GetFirefallInstallPath();
+                if (IsFirefallInstallValid(found))
+                {
+                    settings.FirefallInstallPath = found;
+                    settings.Save();
+                }
+            }
 
             if (string.IsNullOrWhiteSpace(settings.Theme))
                 settings.Theme = "BaseDark";
@@ -197,6 +209,12 @@ namespace Meldii
 
         public static string GetFirefallInstallPath()
         {
+            FirefallDetection found = GameDetection.Detect();
+            return found == null || string.IsNullOrEmpty(found.Path) ? "" : found.Path;
+        }
+
+        public static string GetFirefallInstallPathFromRegistry()
+        {
             try
             {
                 string ffpath = "";
@@ -235,12 +253,142 @@ namespace Meldii
                     }
                 }
 
-                return ffpath ?? "";
+                return IsFirefallInstallValid(ffpath) ? ffpath : "";
             }
             catch (Exception)
             {
                 return "";
             }
+        }
+
+        public static string PowerShellExe()
+        {
+            string root = Environment.GetEnvironmentVariable("SystemRoot");
+            if (string.IsNullOrEmpty(root))
+                root = @"C:\Windows";
+            return Path.Combine(root, @"System32\WindowsPowerShell\v1.0\powershell.exe");
+        }
+
+        public static string PowerShellArgumentsFor(string ps1Path)
+        {
+            return "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + ps1Path + "\"";
+        }
+
+        /// <summary>
+        /// If the program box contains a whole command line and arguments are empty, split them.
+        /// A .ps1 path is started with the same hidden PowerShell command as the ARES shortcut.
+        /// </summary>
+        public static void NormalizeLaunchCommand(ref string program, ref string arguments)
+        {
+            program = program ?? "";
+            arguments = arguments ?? "";
+            program = program.Trim();
+            arguments = arguments.Trim();
+
+            if (string.IsNullOrEmpty(program) && arguments.IndexOf(".exe", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                program = arguments;
+                arguments = "";
+            }
+
+            if (!string.IsNullOrEmpty(program) && string.IsNullOrEmpty(arguments))
+            {
+                string exe;
+                string rest;
+                if (TrySplitCommandLine(program, out exe, out rest))
+                {
+                    program = exe;
+                    arguments = rest;
+                }
+            }
+
+            if (program.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
+            {
+                string ps1 = program;
+                program = PowerShellExe();
+                if (string.IsNullOrEmpty(arguments))
+                    arguments = PowerShellArgumentsFor(ps1);
+            }
+        }
+
+        public static void ResolveLaunch(string gamePath, out string program, out string arguments)
+        {
+            program = MeldiiSettings.Self.LaunchCommand ?? "";
+            arguments = MeldiiSettings.Self.LaunchArguments ?? "";
+            NormalizeLaunchCommand(ref program, ref arguments);
+
+            if (!string.IsNullOrEmpty(program))
+                return;
+
+            string ps1 = Path.Combine(gamePath ?? "", "ARES35-Launcher.ps1");
+            if (!string.IsNullOrEmpty(gamePath) && File.Exists(ps1))
+            {
+                program = PowerShellExe();
+                arguments = PowerShellArgumentsFor(ps1);
+                return;
+            }
+
+            string aresCmd = Path.Combine(gamePath ?? "", "ARES-35 Launcher.cmd");
+            if (!string.IsNullOrEmpty(gamePath) && File.Exists(aresCmd))
+            {
+                program = aresCmd;
+                arguments = "";
+                return;
+            }
+
+            string play = Path.Combine(gamePath ?? "", "Play.cmd");
+            if (!string.IsNullOrEmpty(gamePath) && File.Exists(play))
+            {
+                program = play;
+                arguments = "";
+                return;
+            }
+
+            program = SteamLaunchUrl;
+            arguments = "";
+        }
+
+        private static bool TrySplitCommandLine(string line, out string program, out string arguments)
+        {
+            program = line;
+            arguments = "";
+            if (string.IsNullOrWhiteSpace(line))
+                return false;
+
+            line = line.Trim();
+            if (line.StartsWith("\""))
+            {
+                int end = line.IndexOf('"', 1);
+                if (end > 1)
+                {
+                    string exe = line.Substring(1, end - 1);
+                    string rest = line.Substring(end + 1).Trim();
+                    if (rest.Length > 0)
+                    {
+                        program = exe;
+                        arguments = rest;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            string[] extensions = { ".exe", ".cmd", ".bat", ".lnk", ".ps1" };
+            foreach (string ext in extensions)
+            {
+                int at = line.IndexOf(ext, StringComparison.OrdinalIgnoreCase);
+                if (at < 0)
+                    continue;
+                int after = at + ext.Length;
+                if (after < line.Length && char.IsWhiteSpace(line[after]))
+                {
+                    program = line.Substring(0, after);
+                    arguments = line.Substring(after).Trim();
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static bool NeedAdmin()

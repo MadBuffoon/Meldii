@@ -46,6 +46,8 @@ namespace Meldii.Views
         private string _Theme;
         private string _ThemeAccent;
         private bool _LaunchFirefallWithSteam;
+        private string _LaunchCommand;
+        private string _LaunchArguments;
 
         public SettingsView()
         {
@@ -55,6 +57,8 @@ namespace Meldii.Views
             Theme = string.IsNullOrEmpty(MeldiiSettings.Self.Theme) ? "BaseDark" : MeldiiSettings.Self.Theme;
             ThemeAccent = string.IsNullOrEmpty(MeldiiSettings.Self.ThemeAccent) ? "Purple" : MeldiiSettings.Self.ThemeAccent;
             LaunchFirefallWithSteam = MeldiiSettings.Self.LaunchFirefallWithSteam;
+            LaunchCommand = MeldiiSettings.Self.LaunchCommand ?? "";
+            LaunchArguments = MeldiiSettings.Self.LaunchArguments ?? "";
         }
 
         public string FirefallInstall
@@ -123,6 +127,26 @@ namespace Meldii.Views
             }
         }
 
+        public string LaunchCommand
+        {
+            get { return _LaunchCommand; }
+            set
+            {
+                _LaunchCommand = value;
+                NotifyPropertyChanged("LaunchCommand");
+            }
+        }
+
+        public string LaunchArguments
+        {
+            get { return _LaunchArguments; }
+            set
+            {
+                _LaunchArguments = value;
+                NotifyPropertyChanged("LaunchArguments");
+            }
+        }
+
         public void SaveSettings()
         {
             bool hasAddonLibFolderChanged = MeldiiSettings.Self.AddonLibaryPath != _AddonLibaryPath;
@@ -133,6 +157,14 @@ namespace Meldii.Views
             MeldiiSettings.Self.Theme = Theme;
             MeldiiSettings.Self.ThemeAccent = ThemeAccent;
             MeldiiSettings.Self.LaunchFirefallWithSteam = _LaunchFirefallWithSteam;
+
+            string program = _LaunchCommand ?? "";
+            string launchArgs = _LaunchArguments ?? "";
+            Statics.NormalizeLaunchCommand(ref program, ref launchArgs);
+            LaunchCommand = program;
+            LaunchArguments = launchArgs;
+            MeldiiSettings.Self.LaunchCommand = program;
+            MeldiiSettings.Self.LaunchArguments = launchArgs;
             MeldiiSettings.Self.Save();
 
             if (hasAddonLibFolderChanged && AddonManager.Self != null)

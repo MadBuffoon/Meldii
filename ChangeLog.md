@@ -7,6 +7,7 @@ V2.0
 - Removed the updater, patch check, forum/git/direct downloads, one-click installs, and other internet calls.
 - Addons are added by dropping a zip on the window or copying it into the local library.
 - Zips without melder_info.ini can get one from Create Addon Info, or from the prompt when they are dropped in.
+- Finds an ARES-35 install from shortcuts or the usual folders, and can launch ARES35-Launcher.ps1 with hidden PowerShell.
 - DotNetZip replaced with System.IO.Compression. MahApps.Metro updated for the current WPF app.
 
 V1.6
