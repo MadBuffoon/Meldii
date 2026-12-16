@@ -7,7 +7,6 @@
  * MySortableList.Sort(x => x.Name, ListSortDirection.Descending);
  */
 
-// http://www.mesta-automation.com/how-to-make-a-sortable-observablecollection-c/
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;

@@ -1,5 +1,13 @@
 # Change log
 
+V2.0
+--
+
+- Offline revival on .NET 8.
+- Removed the updater, patch check, forum/git/direct downloads, one-click installs, and other internet calls.
+- Addons are added by dropping a zip on the window or copying it into the local library.
+- DotNetZip replaced with System.IO.Compression. MahApps.Metro updated for the current WPF app.
+
 V1.6
 --
 

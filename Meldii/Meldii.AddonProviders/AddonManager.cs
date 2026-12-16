@@ -1,14 +1,12 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using Ionic.Zip;
 using Meldii.DataStructures;
 using Meldii.Views;
 
@@ -28,97 +26,106 @@ namespace Meldii.AddonProviders
     {
         public static AddonManager Self = null;
         private MainViewModel MainView = null;
-        private Dictionary<AddonProviderType, ProviderBase> Providers = new Dictionary<AddonProviderType, ProviderBase>();
-        private System.Object AddonsToUpdateLock = new System.Object();
-        private List<AddonMetaData> AddonsToUpdate = new List<AddonMetaData>();
-        private List<string> AddonsToRenableAfterUpdate = new List<string>();
         private FileSystemWatcher AddonLibaryWatcher = null;
-        private int AddonsToBeUpdatedCount = 0;
 
-        public AddonManager(MainViewModel _MainView)
+        public AddonManager(MainViewModel mainView)
         {
             Self = this;
-
-            MainView = _MainView;
-            Providers.Add(AddonProviderType.FirefallForums, new FirefallForums());
-            Providers.Add(AddonProviderType.DirectDownload, new DirectDownload());
-            Providers.Add(AddonProviderType.Git, new GitRepository());
+            MainView = mainView;
 
             GetLocalAddons();
-            CheckAddonsForUpdates();
             GetInstalledAddons();
             SetupFolderWatchers();
 
-            if (Statics.OneClickAddonToInstall != null)
-            {
-                Providers[Statics.OneClickInstallProvider].DownloadAddon(Statics.OneClickAddonToInstall);
-                App.Current.Shutdown();
-            }
+            int count = MainView.LocalAddons.Count;
+            MainView.StatusMessage = count == 0
+                ? "Library is empty. Drop a .zip onto the window to add an addon."
+                : string.Format("{0} addons in the library. Drop a .zip onto the window to add another.", count);
         }
 
         public void GetInstalledAddons()
         {
-            GetMelderInstalledAddons(Path.Combine(Statics.AddonsFolder, "melder_addons")); // Addons
-            GetMelderInstalledAddons(Path.Combine(MeldiiSettings.Self.FirefallInstallPath, Statics.ModDataStoreReltivePath)); // Mods
+            try
+            {
+                GetMelderInstalledAddons(Path.Combine(Statics.AddonsFolder, "melder_addons"));
+                if (Statics.IsFirefallInstallValid(MeldiiSettings.Self.FirefallInstallPath))
+                    GetMelderInstalledAddons(Path.Combine(MeldiiSettings.Self.FirefallInstallPath, Statics.ModDataStoreReltivePath));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("GetInstalledAddons: " + ex.Message);
+            }
         }
 
-        // Genrate a list of addons that we have locally
         public void GetLocalAddons()
         {
-            MainView.StatusMessage = "Discovering Addon libary";
-
+            MainView.StatusMessage = "Discovering addon library";
             MainView.LocalAddons.Clear();
 
             string path = MeldiiSettings.Self.AddonLibaryPath;
-
-            if (Directory.Exists(path))
+            if (string.IsNullOrWhiteSpace(path))
             {
-                string[] fileEntries = Directory.GetFiles(path, "*.zip");
-                foreach (string fileName in fileEntries)
+                MainView.StatusMessage = "Set an addon library folder in Settings.";
+                return;
+            }
+
+            try
+            {
+                if (!Directory.Exists(path))
+                    Directory.CreateDirectory(path);
+
+                foreach (string fileName in Directory.GetFiles(path, "*.zip"))
                 {
                     AddonMetaData addon = ParseZipForIni(fileName);
-                    if (addon != null)
-                    {
-                        addon.ZipName = fileName;
-                        addon.CheckIfAddonOrMod();
-                        MainView.LocalAddons.Add(addon);
-                    }
+                    if (addon == null)
+                        continue;
+
+                    addon.ZipName = fileName;
+                    addon.CheckIfAddonOrMod();
+                    MainView.LocalAddons.Add(addon);
                 }
+
+                MainView.StatusMessage = MainView.LocalAddons.Count == 0
+                    ? "Library is empty. Drop a .zip onto the window to add an addon."
+                    : string.Format("{0} addons in the library. Drop a .zip onto the window to add another.", MainView.LocalAddons.Count);
             }
-            else
+            catch (Exception)
             {
-                Directory.CreateDirectory(path);
+                MainView.StatusMessage = "Could not open the addon library folder. Check the path in Settings.";
             }
         }
 
         public void GetMelderInstalledAddons(string path)
         {
-            MainView.StatusMessage = "Discovering Installed Addons...";
+            MainView.StatusMessage = "Discovering installed addons...";
 
-            if (Directory.Exists(path))
+            if (!Directory.Exists(path))
             {
-                string[] fileEntries = Directory.GetFiles(path, "*.ini");
-                foreach (string fileName in fileEntries)
+                Directory.CreateDirectory(path);
+                return;
+            }
+
+            foreach (string fileName in Directory.GetFiles(path, "*.ini"))
+            {
+                try
                 {
                     using (TextReader reader = File.OpenText(fileName))
                     {
-                        AddonMetaData addon = new AddonMetaData();
+                        var addon = new AddonMetaData();
                         addon.ReadFromIni(reader);
 
-                        var FullAddon = GetAddonLocalByNameAndVersion(addon.Name, addon.Version);
-
-                        if (FullAddon != null)
+                        var fullAddon = GetAddonLocalByNameAndVersion(addon.Name, addon.Version);
+                        if (fullAddon != null)
                         {
-                            FullAddon.IsEnabled = true;
-                            FullAddon.InstalledFilesList = addon.InstalledFilesList;
+                            fullAddon.IsEnabled = true;
+                            fullAddon.InstalledFilesList = addon.InstalledFilesList;
                         }
                     }
-
                 }
-            }
-            else
-            {
-                Directory.CreateDirectory(path);
+                catch (Exception ex)
+                {
+                    Debug.WriteLine("Installed addon ini skipped: " + ex.Message);
+                }
             }
         }
 
@@ -126,479 +133,359 @@ namespace Meldii.AddonProviders
         {
             try
             {
-                using (ZipFile zip = ZipFile.Read(path))
+                using (ZipArchive zip = ZipFile.OpenRead(path))
                 {
-                    foreach (ZipEntry file in zip)
+                    foreach (ZipArchiveEntry entry in zip.Entries)
                     {
-                        if (file.FileName.ToUpper().Contains(Properties.Settings.Default.MelderInfoName.ToUpper()))
+                        if (string.IsNullOrEmpty(entry.Name))
+                            continue;
+                        if (entry.FullName.IndexOf(Statics.MelderInfoFileName, StringComparison.OrdinalIgnoreCase) < 0)
+                            continue;
+
+                        using (var reader = new StreamReader(entry.Open()))
                         {
-                            TextReader reader = new StreamReader(file.OpenReader());
-
-                            AddonMetaData addon = new AddonMetaData();
+                            var addon = new AddonMetaData();
                             addon.ReadFromIni(reader);
-
-                            Debug.WriteLine("addon.Destination: " + addon.Destination);
-
                             return addon;
                         }
                     }
                 }
             }
-            catch (ZipException)
-            { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("ParseZipForIni: " + ex.Message);
+            }
 
             return null;
         }
 
-        private void GetAddonUpdateInfo(AddonMetaData addon)
-        {
-            var info = Providers[addon.ProviderType].GetMelderInfo(addon.UpdateURL);
-            if (addon != null && !addon.IsPendingDelete)
-            {
-                if (info != null)
-                {
-                    addon.AvailableVersion = info.Version;
-                    addon.IsUptoDate = IsAddonUptoDate(addon, info);
-                    addon.IsNotSuported = info.IsNotSuported;
-                    addon.DownloadURL = info.Dlurl;
-
-                    Debug.WriteLine("Addon: {0}, Version: {1}, Patch: {2}, Dlurl: {3}, IsUptodate: {4}, IsNotSuported: {5}", addon.Name, info.Version, info.Patch, info.Dlurl, addon.IsUptoDate, addon.IsNotSuported);
-
-                    if (!addon.IsUptoDate)
-                    {
-                        if (!addon._IsNotSuported)
-                            AddonsToBeUpdatedCount++;
-
-                        MainView.StatusMessage = string.Format("{0} Addons need to be updated", AddonsToBeUpdatedCount);
-                    }
-                }
-                else
-                    addon.AvailableVersion = "??";
-            }
-        }
-
-        public void CheckAddonsForUpdates()
-        {
-            MainView.StatusMessage = "Checking Addons for updates......";
-            AddonsToBeUpdatedCount = 0;
-
-            try
-            {
-                Thread t = new Thread(new ThreadStart(delegate
-                {
-                    var exceptions = new ConcurrentQueue<Exception>();
-
-                    MainView.IsPendingVersionCheck = true;
-
-                    var addons = MainView.LocalAddons.ToArray();
-
-                    Parallel.ForEach(addons, new ParallelOptions { MaxDegreeOfParallelism = 8 },
-                        addon =>
-                        {
-                            try
-                            {
-                                if (addon != null && !addon.IsPendingDelete)
-                                {
-                                    GetAddonUpdateInfo(addon);
-                                }
-                            }
-                            catch (Exception)
-                            {
-
-                            }
-                        }
-                    );
-
-                    MainView.IsPendingVersionCheck = false;
-
-                    if (AddonsToBeUpdatedCount > 0)
-                        MainView.StatusMessage = string.Format("All Addons have been checked for updates, {0} can be updated", AddonsToBeUpdatedCount);
-                    else
-                        MainView.StatusMessage = string.Format("All Addons have been checked for updates, no updates found :3");
-
-                }));
-
-                t.IsBackground = true;
-                t.Start();
-            }
-            catch (Exception)
-            {
-
-            }
-        }
-
-        public bool IsAddonUptoDate(AddonMetaData addon, MelderInfo melderInfo)
-        {
-            // There are many ways to make a bad version string :<
-            addon.Version = Statics.CleanVersionString(addon.Version);
-            melderInfo.Version = Statics.CleanVersionString(melderInfo.Version);
-
-
-            try
-            {
-                Version current = new Version(addon.Version);
-                Version newVer = new Version(melderInfo.Version);
-
-                return current.CompareTo(newVer) == 0 || current.CompareTo(newVer) == 1;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-        }
-
         public AddonMetaData GetAddonLocalByNameAndVersion(string name, string version)
         {
-            AddonMetaData addon = null;
+            if (MainView.LocalAddons == null || MainView.LocalAddons.Count == 0)
+                return null;
 
-            if (MainView.LocalAddons != null && MainView.LocalAddons.Count != 0)
-            {
-                addon = MainView.LocalAddons.FirstOrDefault(x => x.Name == name && x.Version == version);
-            }
-
-            return addon;
+            return MainView.LocalAddons.FirstOrDefault(x => x.Name == name && x.Version == version);
         }
 
-        // Installing and uninstalling of addon, could be neater >,>
-        // Refactor plz
-        public void InstallAddon(AddonMetaData addon)
+        public bool InstallAddon(AddonMetaData addon)
         {
-            // Check we have a path for the Firefall install
+            if (addon == null)
+                return false;
+
             if (!Statics.IsFirefallInstallValid(MeldiiSettings.Self.FirefallInstallPath))
             {
                 MainWindow.ShowAlert("Error: Invalid path to Firefall install!",
                     string.Format("\"{0}\" is not a valid Firefall install\nPlease go to settings and set the path to your Firefall install",
                     MeldiiSettings.Self.FirefallInstallPath));
-
-                return;
+                return false;
             }
 
-            MainView.StatusMessage = string.Format("Installing Addon {0}", addon.Name);
-
-            addon.InstalledFilesList.Clear();
-
-            string dest = addon.IsAddon ? Statics.AddonsFolder : Statics.GetPathForMod(addon.Destination);
-            string installInfoDest = addon.IsAddon ? Path.Combine(Statics.AddonsFolder, "melder_addons") : Path.Combine(MeldiiSettings.Self.FirefallInstallPath, Statics.ModDataStoreReltivePath);
-            installInfoDest = Path.Combine(installInfoDest, Path.GetFileName(addon.ZipName) + ".ini");
-
-            // Prep for back up
-            ZipFile BackupZip = null;
-            if (!addon.IsAddon)
+            try
             {
-                BackupZip = new ZipFile();
+                MainView.StatusMessage = string.Format("Installing {0}", addon.Name);
 
-                // Back up files
-                foreach (string file in addon.RemoveFilesList)
-                {
-                    string modFilePath = Path.Combine(dest, file.ToLower().Replace(addon.Destination.ToLower(), ""));
-                    if (File.Exists(modFilePath) && Statics.IsPathSafe(modFilePath))
-                    {
-                        Debug.WriteLine("Install, backing up file: " + modFilePath);
-                        string basePath = Path.GetDirectoryName(modFilePath.Replace(Statics.GetFirefallSystemDir(), ""));
-                        BackupZip.AddFile(modFilePath, basePath);
-                    }
-                }
+                if (addon.InstalledFilesList == null)
+                    addon.InstalledFilesList = new List<string>();
+                addon.InstalledFilesList.Clear();
 
-                using (ZipFile zip = ZipFile.Read(addon.ZipName))
+                if (addon.IngoreFileList == null)
+                    addon.IngoreFileList = new List<string>();
+                if (addon.RemoveFilesList == null)
+                    addon.RemoveFilesList = new List<string>();
+
+                string dest = addon.IsAddon ? Statics.AddonsFolder : Statics.GetPathForMod(addon.Destination);
+                string installInfoDir = addon.IsAddon
+                    ? Path.Combine(Statics.AddonsFolder, "melder_addons")
+                    : Path.Combine(MeldiiSettings.Self.FirefallInstallPath, Statics.ModDataStoreReltivePath);
+                string installInfoDest = Path.Combine(installInfoDir, Path.GetFileName(addon.ZipName) + ".ini");
+
+                Directory.CreateDirectory(dest);
+                Directory.CreateDirectory(installInfoDir);
+
+                if (!addon.IsAddon)
+                    BackupAndRemoveModFiles(addon, dest);
+
+                using (ZipArchive zip = ZipFile.OpenRead(addon.ZipName))
                 {
-                    foreach (string file in zip.EntryFileNames)
+                    foreach (ZipArchiveEntry entry in zip.Entries)
                     {
-                        string modFilePath = Path.Combine(dest, file);
-                        if (File.Exists(modFilePath) && Statics.IsPathSafe(modFilePath))
+                        if (string.IsNullOrEmpty(entry.Name))
+                            continue;
+
+                        string entryName = entry.FullName;
+                        var hits = addon.IngoreFileList.Find(x => entryName.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0);
+                        if (hits == null || hits.Length == 0 && Statics.IsPathSafe(dest))
                         {
-                            Debug.WriteLine("Install, backing up file: " + modFilePath);
-                            string basePath = Path.GetDirectoryName(modFilePath.Replace(Statics.GetFirefallSystemDir(), ""));
-                            BackupZip.AddFile(modFilePath, basePath);
+                            AddonZip.ExtractEntry(entry, dest, true);
+
+                            string installedPath = entryName.Replace('/', '\\');
+                            if (addon.Destination != null && !installedPath.Contains(addon.Destination))
+                                installedPath = Path.Combine(addon.Destination, entryName.Replace('/', '\\'));
+
+                            addon.InstalledFilesList.Add(installedPath);
                         }
                     }
                 }
 
-                string backuppath = Statics.GetBackupPathForMod(Path.GetFileNameWithoutExtension(addon.ZipName));
-
-                if (File.Exists(backuppath) && Statics.IsPathSafe(backuppath))
-                    File.Delete(backuppath);
-
-                BackupZip.Save(backuppath);
-                BackupZip.Dispose();
-
-                foreach (string file in addon.RemoveFilesList)
-                {
-                    string modFilePath = Path.Combine(dest, file.ToLower().Replace(addon.Destination.ToLower(), ""));
-                    if (File.Exists(modFilePath) && Statics.IsPathSafe(modFilePath))
-                    {
-                        Debug.WriteLine("Install, removing file: " + modFilePath);
-                        File.Delete(modFilePath);
-                    }
-                }
+                addon.WriteToIni(installInfoDest);
+                MainView.StatusMessage = string.Format("{0} installed", addon.Name);
+                return true;
             }
-
-            // We go over the files one by one so that we can ignore files as we need to
-            using (ZipFile zip = ZipFile.Read(addon.ZipName))
+            catch (Exception ex)
             {
-                foreach (ZipEntry file in zip)
-                {
-                    // Extract the files to their new home
-                    // Make sure its not an ignored file
-                    var hits = addon.IngoreFileList.Find(x => file.FileName.ToLower().Contains(x.ToLower()));
-                    if (hits == null || hits.Length == 0 && Statics.IsPathSafe(dest))
-                    {
-                        file.Extract(dest, ExtractExistingFileAction.OverwriteSilently);
-
-                        string installedPath = file.FileName;
-
-                        Debug.WriteLine("addon.Destination: " + addon.Destination);
-
-                        if (addon.Destination != null && !installedPath.Contains(addon.Destination))
-                            installedPath = Path.Combine(addon.Destination, file.FileName);
-
-                        Debug.WriteLine("installedPath: "+installedPath);
-
-                        addon.InstalledFilesList.Add(installedPath);
-                    }
-                }
-            }
-
-            addon.WriteToIni(installInfoDest);
-
-            MainView.StatusMessage = string.Format("Addon {0} Installed", addon.Name);
-        }
-
-        public void UninstallAddon(AddonMetaData addon)
-        {
-            MainView.StatusMessage = string.Format("Uninstalling Addon {0}", addon.Name);
-
-            // Addon, nice and easy
-            if (addon.IsAddon)
-            {
-                // Remove all the installed files
-                foreach (string filePath in addon.InstalledFilesList)
-                {
-                    string path = filePath;
-
-                    if (path.StartsWith("Addons/")) // Melder added "Addons/" to the start when an addon was put under the my docs location so remove it
-                        path = filePath.Replace("Addons/", "");
-
-                    path = Statics.FixPathSlashes(Path.Combine(Statics.AddonsFolder, filePath));
-                    if (File.Exists(path) && Statics.IsPathSafe(path))
-                    {
-                        File.Delete(path);
-                    }
-                    else if (Directory.Exists(path) && Statics.IsPathSafe(path) && Directory.GetFiles(path).Length == 0)
-                    {
-                        Directory.Delete(path, true);
-                    }
-                }
-
-                // The info File
-                string infoPath = Path.Combine(Statics.AddonsFolder, "melder_addons", Path.GetFileName(addon.ZipName)+".ini");
-                if (File.Exists(infoPath) && Statics.IsPathSafe(infoPath))
-                {
-                    File.Delete(infoPath);
-                }
-            }
-            else // Mods, remove and then restore backups
-            {
-                foreach (string filePath in addon.InstalledFilesList)
-                {
-                    string modFilePath = Statics.FixPathSlashes(Path.Combine(MeldiiSettings.Self.FirefallInstallPath, "system", filePath));
-                    if (File.Exists(modFilePath) && Statics.IsPathSafe(modFilePath))
-                    {
-                        Debug.WriteLine("Uninstall, Deleting file: " + modFilePath);
-                        File.Delete(modFilePath);
-                    }
-                    else if (Directory.Exists(modFilePath) && Statics.IsPathSafe(modFilePath) && Directory.GetFiles(modFilePath).Length == 0) // Make sure it is empty
-                    {
-
-                    }
-                }
-
-                // Restore the backup
-                string backUpFilePath = Statics.GetBackupPathForMod(Path.GetFileNameWithoutExtension(addon.ZipName));
-
-                if (File.Exists(backUpFilePath))
-                {
-                    ZipFile backUp = new ZipFile(backUpFilePath);
-                    backUp.ExtractAll(Path.Combine(MeldiiSettings.Self.FirefallInstallPath, "system"), ExtractExistingFileAction.DoNotOverwrite);
-                    backUp.Dispose();
-                }
-
-                // The info File
-                string infoPath = Path.Combine(Path.Combine(MeldiiSettings.Self.FirefallInstallPath, Statics.ModDataStoreReltivePath), Path.GetFileName(addon.ZipName) + ".ini");
-                if (File.Exists(infoPath) && Statics.IsPathSafe(infoPath))
-                {
-                    File.Delete(infoPath);
-                }
-            }
-
-            MainView.StatusMessage = string.Format("Addon {0} Uninstalled", addon.Name);
-        }
-
-        // Add it to the list
-        public void UpdateAddon(AddonMetaData addon)
-        {
-            lock (AddonsToUpdateLock)
-            {
-                AddonsToUpdate.Add(addon);
-            }
-
-            DoAddonUpdates();
-        }
-
-        public void DoAddonUpdates()
-        {
-            Thread t = new Thread(new ThreadStart(delegate
-            {
-                lock (AddonsToUpdateLock)
-                {
-                    foreach (AddonMetaData addon in AddonsToUpdate)
-                    {
-                        _UpdateAddon(addon);
-                    }
-
-                    AddonsToUpdate.Clear();
-                }
-            }));
-
-            t.IsBackground = true;
-            t.Start();
-        }
-
-        // Do the real updating
-        public bool _UpdateAddon(AddonMetaData addon)
-        {
-            try
-            {
-                if (Statics.CheckIfFileIsReadOnly(addon.ZipName))
-                {
-                    App.Current.Dispatcher.Invoke((Action)delegate
-                    {
-                        MainWindow.ShowAlert("Addon Update Error", "The addons zip is marked as read only. Addon:  " + addon.Name);
-                    });
-
-                    return false;
-                }
-                if (addon.DownloadURL != null && new Version(addon.Version) < new Version(addon.AvailableVersion))
-                {
-                    bool isInstalled = addon.IsEnabled;
-                    if (isInstalled)
-                    {
-                        addon.IsEnabled = false; // The observable takes care of the actions
-                        AddonsToRenableAfterUpdate.Add(addon.Name);
-                    }
-
-                    addon.IsUpdating = true;
-                    Providers[addon.ProviderType].Update(addon);
-                    addon.IsUpdating = false;
-                    //if (isInstalled)
-                    //addon.IsEnabled = isInstalled;
-                    return true;
-                }
-                else
-                {
-                    return false;
-                }
-            }
-            catch (Exception)
-            {
-                // MessageBox.Show(e.Message);
-
-                App.Current.Dispatcher.Invoke((Action)delegate 
-                {
-                    MainWindow.ShowAlert("Addon Update Error", "There was an error updating this addon "+ addon.Name);
-                });
-
+                Debug.WriteLine(ex);
+                MainWindow.ShowAlert("Install error", "Could not install " + addon.Name + ".\n" + ex.Message);
                 return false;
             }
         }
 
-        public async void DeleteAddonFromLibrary(int SelectedAddonIndex)
+        private void BackupAndRemoveModFiles(AddonMetaData addon, string dest)
         {
-            AddonMetaData addon = MainView.LocalAddons[SelectedAddonIndex];
+            string backuppath = Statics.GetBackupPathForMod(Path.GetFileNameWithoutExtension(addon.ZipName));
+            string backupDir = Path.GetDirectoryName(backuppath);
+            if (!string.IsNullOrEmpty(backupDir))
+                Directory.CreateDirectory(backupDir);
 
-            if (addon != null)
+            if (File.Exists(backuppath) && Statics.IsPathSafe(backuppath))
+                File.Delete(backuppath);
+
+            var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (ZipArchive backup = ZipFile.Open(backuppath, ZipArchiveMode.Create))
             {
-                if (addon.IsEnabled)
+                foreach (string file in addon.RemoveFilesList)
                 {
-                    bool result = await MainWindow.ShowMessageDialogYesNo("Do you want to uninstall this addon?", string.Format("The addon has been removed from the library but is still installed\n Select yes to uninstall the addon or no to keep it installed", addon.Name));
-                    
-                    if (result)
-                    {
-                        UninstallAddon(addon);
-                    }
-                        
+                    string relative = file ?? "";
+                    if (!string.IsNullOrEmpty(addon.Destination))
+                        relative = relative.ToLower().Replace(addon.Destination.ToLower(), "");
+                    AddBackupFile(backup, added, Path.Combine(dest, relative));
                 }
 
-                if (File.Exists(addon.ZipName) && !Statics.CheckIfFileIsReadOnly(addon.ZipName))
+                using (ZipArchive zip = ZipFile.OpenRead(addon.ZipName))
                 {
-                    MainView.StatusMessage = string.Format("Removed {0} Ver. {1} from the addon library", addon.Name, addon.Version);
-                    File.Delete(addon.ZipName);
-                    Providers[addon.ProviderType].PostDelete(addon); // cleaning up git repos
-                    // Let the file watcher take care of updating the list?
+                    foreach (ZipArchiveEntry entry in zip.Entries)
+                    {
+                        if (string.IsNullOrEmpty(entry.Name) || !AddonZip.IsSafeEntryName(entry.FullName))
+                            continue;
+                        AddBackupFile(backup, added, Path.Combine(dest, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                    }
+                }
+            }
+
+            foreach (string file in addon.RemoveFilesList)
+            {
+                string relative = file ?? "";
+                if (!string.IsNullOrEmpty(addon.Destination))
+                    relative = relative.ToLower().Replace(addon.Destination.ToLower(), "");
+                string modFilePath = Path.Combine(dest, relative);
+                if (File.Exists(modFilePath) && Statics.IsPathSafe(modFilePath))
+                {
+                    Debug.WriteLine("Install, removing file: " + modFilePath);
+                    File.Delete(modFilePath);
                 }
             }
         }
 
-        // File watching for the addon lib folder, auto magicly update the list
-        public void SetupFolderWatchers()
+        private static void AddBackupFile(ZipArchive backup, HashSet<string> added, string modFilePath)
         {
-            if (MeldiiSettings.Self.AddonLibaryPath != null && MeldiiSettings.Self.AddonLibaryPath != "" && MeldiiSettings.Self.AddonLibaryPath != " ")
+            if (!File.Exists(modFilePath) || !Statics.IsPathSafe(modFilePath))
+                return;
+
+            string systemDir = Statics.GetFirefallSystemDir();
+            string relative = modFilePath;
+            if (relative.StartsWith(systemDir, StringComparison.OrdinalIgnoreCase))
+                relative = relative.Substring(systemDir.Length);
+
+            relative = relative.Replace('\\', '/').TrimStart('/');
+            if (string.IsNullOrEmpty(relative) || !added.Add(relative))
+                return;
+
+            Debug.WriteLine("Install, backing up file: " + modFilePath);
+            backup.CreateEntryFromFile(modFilePath, relative);
+        }
+
+        public bool UninstallAddon(AddonMetaData addon)
+        {
+            if (addon == null)
+                return false;
+
+            try
             {
-                if (AddonLibaryWatcher != null)
+                MainView.StatusMessage = string.Format("Uninstalling {0}", addon.Name);
+                if (addon.InstalledFilesList == null)
+                    addon.InstalledFilesList = new List<string>();
+
+                if (addon.IsAddon)
                 {
-                    AddonLibaryWatcher = null;
+                    foreach (string filePath in addon.InstalledFilesList)
+                    {
+                        string path = filePath ?? "";
+                        if (path.StartsWith("Addons/"))
+                            path = path.Replace("Addons/", "");
+
+                        path = Statics.FixPathSlashes(Path.Combine(Statics.AddonsFolder, filePath ?? ""));
+                        if (File.Exists(path) && Statics.IsPathSafe(path))
+                            File.Delete(path);
+                        else if (Directory.Exists(path) && Statics.IsPathSafe(path) && Directory.GetFiles(path).Length == 0)
+                            Directory.Delete(path, true);
+                    }
+
+                    string infoPath = Path.Combine(Statics.AddonsFolder, "melder_addons", Path.GetFileName(addon.ZipName) + ".ini");
+                    if (File.Exists(infoPath) && Statics.IsPathSafe(infoPath))
+                        File.Delete(infoPath);
+                }
+                else
+                {
+                    foreach (string filePath in addon.InstalledFilesList)
+                    {
+                        string modFilePath = Statics.FixPathSlashes(Path.Combine(MeldiiSettings.Self.FirefallInstallPath ?? "", "system", filePath ?? ""));
+                        if (File.Exists(modFilePath) && Statics.IsPathSafe(modFilePath))
+                        {
+                            Debug.WriteLine("Uninstall, Deleting file: " + modFilePath);
+                            File.Delete(modFilePath);
+                        }
+                    }
+
+                    string backUpFilePath = Statics.GetBackupPathForMod(Path.GetFileNameWithoutExtension(addon.ZipName));
+                    if (File.Exists(backUpFilePath))
+                    {
+                        string systemDir = Path.Combine(MeldiiSettings.Self.FirefallInstallPath ?? "", "system");
+                        using (ZipArchive backUp = ZipFile.OpenRead(backUpFilePath))
+                        {
+                            foreach (ZipArchiveEntry entry in backUp.Entries)
+                                AddonZip.ExtractEntry(entry, systemDir, false);
+                        }
+                    }
+
+                    string infoPath = Path.Combine(
+                        Path.Combine(MeldiiSettings.Self.FirefallInstallPath ?? "", Statics.ModDataStoreReltivePath),
+                        Path.GetFileName(addon.ZipName) + ".ini");
+                    if (File.Exists(infoPath) && Statics.IsPathSafe(infoPath))
+                        File.Delete(infoPath);
                 }
 
-                AddonLibaryWatcher = new FileSystemWatcher();
-                AddonLibaryWatcher.Path = MeldiiSettings.Self.AddonLibaryPath;
-                AddonLibaryWatcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName;
-                AddonLibaryWatcher.Filter = "*.zip";
-                AddonLibaryWatcher.Created += new FileSystemEventHandler(WatcherAdd);
-                AddonLibaryWatcher.Deleted += new FileSystemEventHandler(WatcherRemove);
-
-                AddonLibaryWatcher.EnableRaisingEvents = true;
+                MainView.StatusMessage = string.Format("{0} uninstalled", addon.Name);
+                return true;
             }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                MainWindow.ShowAlert("Uninstall error", "Could not uninstall " + addon.Name + ".\n" + ex.Message);
+                return false;
+            }
+        }
+
+        public async void DeleteAddonFromLibrary(int selectedAddonIndex)
+        {
+            if (selectedAddonIndex < 0 || selectedAddonIndex >= MainView.LocalAddons.Count)
+                return;
+
+            AddonMetaData addon = MainView.LocalAddons[selectedAddonIndex];
+            if (addon == null)
+                return;
+
+            if (addon.IsEnabled)
+            {
+                bool result = await MainWindow.ShowMessageDialogYesNo(
+                    "Do you want to uninstall this addon?",
+                    "The addon is still installed. Select yes to uninstall it, or no to keep it installed and only remove the zip from the library.");
+
+                if (result)
+                    UninstallAddon(addon);
+            }
+
+            if (File.Exists(addon.ZipName) && !Statics.CheckIfFileIsReadOnly(addon.ZipName))
+            {
+                try
+                {
+                    MainView.StatusMessage = string.Format("Removed {0} Ver. {1} from the addon library", addon.Name, addon.Version);
+                    File.Delete(addon.ZipName);
+                }
+                catch (Exception)
+                {
+                    MainWindow.ShowAlert("Delete", "Could not delete " + addon.ZipName + ". It may be open in another program.");
+                }
+            }
+        }
+
+        public void SetupFolderWatchers()
+        {
+            if (AddonLibaryWatcher != null)
+            {
+                AddonLibaryWatcher.EnableRaisingEvents = false;
+                AddonLibaryWatcher.Dispose();
+                AddonLibaryWatcher = null;
+            }
+
+            string path = MeldiiSettings.Self.AddonLibaryPath;
+            if (string.IsNullOrWhiteSpace(path))
+                return;
+
+            try
+            {
+                Directory.CreateDirectory(path);
+            }
+            catch (Exception)
+            {
+                MainView.StatusMessage = "Could not watch the addon library folder. Check the path in Settings.";
+                return;
+            }
+
+            AddonLibaryWatcher = new FileSystemWatcher();
+            AddonLibaryWatcher.Path = path;
+            AddonLibaryWatcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName;
+            AddonLibaryWatcher.Filter = "*.zip";
+            AddonLibaryWatcher.Created += WatcherAdd;
+            AddonLibaryWatcher.Deleted += WatcherRemove;
+            AddonLibaryWatcher.EnableRaisingEvents = true;
         }
 
         private void WatcherAdd(object source, FileSystemEventArgs e)
         {
-            var retires = 3;
-
-            // Yo block untill its not in use! 
-            while (Statics.IsFileLocked(new FileInfo(e.FullPath)))
+            int lockWaits = 20;
+            try
             {
-                Thread.Sleep(500);
+                while (lockWaits-- > 0 && Statics.IsFileLocked(new FileInfo(e.FullPath)))
+                    Thread.Sleep(250);
+            }
+            catch (Exception)
+            {
+                return;
             }
 
-            while (retires > 0)
+            int retries = 3;
+            while (retries > 0)
             {
                 try
                 {
                     AddonMetaData addon = ParseZipForIni(e.FullPath);
-                    if (addon != null)
+                    if (addon == null)
                     {
-                        addon.ZipName = e.FullPath;
-                        addon.CheckIfAddonOrMod(); // Important or else it will think it is a mod and will install to Firefall/system
-
                         App.Current.Dispatcher.Invoke((Action)delegate
                         {
-                            MainView.LocalAddons.Add(addon);
+                            MainView.StatusMessage = string.Format("Skipped {0}. No {1} inside the zip.", Path.GetFileName(e.FullPath), Statics.MelderInfoFileName);
                         });
-
-                        // Should we reenable this addon?
-                        if (AddonsToRenableAfterUpdate.Contains(addon.Name))
-                        {
-                            addon.IsEnabled = true;
-                            AddonsToRenableAfterUpdate.Remove(addon.Name);
-                        }
-
-                        MainView.SortAddonList();
-                        GetAddonUpdateInfo(addon);
                         return;
                     }
+
+                    addon.ZipName = e.FullPath;
+                    addon.CheckIfAddonOrMod();
+
+                    App.Current.Dispatcher.Invoke((Action)delegate
+                    {
+                        MainView.LocalAddons.Add(addon);
+                        MainView.SortAddonList();
+                        MainView.StatusMessage = string.Format("Added {0} to the library", addon.Name);
+                    });
+                    return;
                 }
                 catch (IOException)
                 {
-                    retires--;
+                    retries--;
+                    Thread.Sleep(200);
+                }
+                catch (Exception)
+                {
+                    break;
                 }
             }
 
@@ -610,33 +497,23 @@ namespace Meldii.AddonProviders
 
         private void WatcherRemove(object source, FileSystemEventArgs e)
         {
-            AddonMetaData addon = null;
+            if (MainView.LocalAddons == null || MainView.LocalAddons.Count == 0)
+                return;
 
-            if (MainView.LocalAddons != null && MainView.LocalAddons.Count != 0)
+            AddonMetaData addon = MainView.LocalAddons.FirstOrDefault(x => x.ZipName == e.FullPath);
+            if (addon == null)
+                return;
+
+            addon.IsPendingDelete = true;
+            App.Current.Dispatcher.BeginInvoke((Action)delegate
             {
-                addon = MainView.LocalAddons.FirstOrDefault(x => x.ZipName == e.FullPath);
+                if (!MainView.LocalAddons.Contains(addon))
+                    return;
 
-                if (addon != null)
-                {
-                    addon.IsPendingDelete = true;
-
-                    // wpf oh you be crazy sometime with execptions
-                    App.Current.Dispatcher.BeginInvoke((Action)delegate
-                    {
-                        if (MainView.LocalAddons.Contains(addon))
-                        {
-                            int idx = MainView.LocalAddons.IndexOf(addon);
-                            if (idx != -1 && idx < MainView.LocalAddons.Count)
-                            {
-                                addon = null;
-                                addon = MainView.LocalAddons[idx];
-                                addon = null;
-                                MainView.LocalAddons.RemoveAt(idx);
-                            }
-                        }
-                    });
-                }
-            }
+                int idx = MainView.LocalAddons.IndexOf(addon);
+                if (idx >= 0 && idx < MainView.LocalAddons.Count)
+                    MainView.LocalAddons.RemoveAt(idx);
+            });
         }
     }
 }

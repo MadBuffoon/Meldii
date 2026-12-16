@@ -8,10 +8,9 @@
         Icon="icon.ico"
         Title="Meldii"
         WindowStartupLocation="CenterScreen"
-        GlowBrush="{DynamicResource AccentColorBrush}"
+        GlowBrush="{DynamicResource MahApps.Brushes.Accent}"
         Height="400" Width="800" MinHeight="400" MinWidth="800"
-        FontFamily="Verdana" Loaded="MetroWindow_Loaded" ResizeMode="CanResizeWithGrip"
-        >
+        FontFamily="Verdana" Loaded="MetroWindow_Loaded" ResizeMode="CanResizeWithGrip">
 
     <Controls:MetroWindow.RightWindowCommands>
         <Controls:WindowCommands>
@@ -37,7 +36,7 @@
             </Button>
             <Button Click="Btt_OpenHelp">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Margin="0 0 0 0" VerticalAlignment="Center" Text="Help" />
+                    <TextBlock VerticalAlignment="Center" Text="Help" />
                 </StackPanel>
             </Button>
         </Controls:WindowCommands>
@@ -46,43 +45,26 @@
     <Controls:MetroWindow.Flyouts>
         <Controls:FlyoutsControl>
             <Controls:Flyout x:Name="settingsFlyout"
-                Margin="0 0 0 0"
                 Width="350"
                 Header="Settings"
                 Position="Right"
                 Theme="Adapt"
                 AnimateOpacity="True">
-
-                <p:SettingsFlyout DataContext="{Binding SettingsView}">
-
-                </p:SettingsFlyout>
-
+                <p:SettingsFlyout DataContext="{Binding SettingsView}" />
             </Controls:Flyout>
 
             <Controls:Flyout x:Name="helpFlyout"
-                Margin="0 0 0 0"
                 Width="400"
                 Header="Help"
                 Position="Right"
                 Theme="Adapt"
                 AnimateOpacity="True">
-
-                <p:HelpFlyout DataContext="{Binding HelpViewa}">
-
-                </p:HelpFlyout>
-
+                <p:HelpFlyout DataContext="{Binding HelpViewa}" />
             </Controls:Flyout>
         </Controls:FlyoutsControl>
     </Controls:MetroWindow.Flyouts>
 
-
     <Grid x:Name="LayoutRoot">
-
-        <Grid x:Name="Overlay" Panel.ZIndex="1000" Visibility="Collapsed" HorizontalAlignment="Right" Width="300">
-            <Rectangle Fill="#FF252525"></Rectangle>
-
-        </Grid>
-
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="400"/>
@@ -91,87 +73,16 @@
             </Grid.ColumnDefinitions>
 
             <Grid Grid.Column="0" Margin="0,1,0,0">
-<!--
-                <DockPanel VerticalAlignment="Top" HorizontalAlignment="Left">
-                    <DockPanel VerticalAlignment="Top" HorizontalAlignment="Left">
-                        <Button ToolTip="Launch Firefall" Content="Launch Firefall" RenderTransformOrigin="0.5,0.5" Height="22" Margin="10,0,0,0" FontSize="9.333" BorderThickness="0" MinHeight="22"/>
-                    </DockPanel>
-                </DockPanel>
--->
-                <DockPanel VerticalAlignment="Top" HorizontalAlignment="Center">
-                    <DockPanel VerticalAlignment="Top" HorizontalAlignment="Center" MouseDown="Btt_OpenAddonLibrary_Click">
-                        <Label Content="Addon Library" VerticalAlignment="Top" Margin="0" FontFamily="Verdana" FontWeight="Bold" HorizontalAlignment="Center"/>
-                        <Rectangle VerticalAlignment="Center" Margin="0" HorizontalAlignment="Left" Opacity="1" Visibility="Visible" Width="12" Height="12">
-                            <Rectangle.Stroke>
-                                <ImageBrush/>
-                            </Rectangle.Stroke>
-                            <Rectangle.Fill>
-                                <VisualBrush Visual="{StaticResource appbar_folder_open}"/>
-                            </Rectangle.Fill>
-                        </Rectangle>
-                        <DockPanel.ToolTip>
-                            <ToolTip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold"><Run Text="Open Addon library"/></TextBlock>
-                                </StackPanel>
-                            </ToolTip>
-                        </DockPanel.ToolTip>
-                        <DockPanel.Resources>
-                            <Style TargetType="{x:Type DockPanel}">
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Cursor" Value="Hand" />
-                                    </Trigger>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#26FFFFFF"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DockPanel.Resources>
-                    </DockPanel>
-
-                    <Rectangle VerticalAlignment="Center" Margin="5,0,0,0" HorizontalAlignment="Left" Opacity="1" Visibility="Visible" Width="12" Height="12"  MouseDown="Btt_OpenAddonIndex_Click">
-                        <Rectangle.Stroke>
-                            <ImageBrush/>
-                        </Rectangle.Stroke>
+                <DockPanel VerticalAlignment="Top" HorizontalAlignment="Center" MouseDown="Btt_OpenAddonLibrary_Click">
+                    <Label Content="Addon Library" VerticalAlignment="Top" Margin="0" FontFamily="Verdana" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <Rectangle VerticalAlignment="Center" Margin="0" HorizontalAlignment="Left" Width="12" Height="12">
                         <Rectangle.Fill>
-                            <VisualBrush Visual="{StaticResource appbar_information_circle}" Stretch="Uniform" />
-                        </Rectangle.Fill>
-                        <Rectangle.ToolTip>
-                            <ToolTip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold"><Run Text="Open the Addon Index"/></TextBlock>
-                                </StackPanel>
-                            </ToolTip>
-                        </Rectangle.ToolTip>
-                        <Rectangle.Resources>
-                            <Style TargetType="{x:Type Rectangle}">
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Cursor" Value="Hand" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Rectangle.Resources>
-                    </Rectangle>
-                </DockPanel>
-
-                <DockPanel VerticalAlignment="Top" HorizontalAlignment="Right" MouseDown="Btt_CheckForUpdates_Click" Margin="0,0,10,0">
-                    <Label Content="Check For Updates" VerticalAlignment="Top" Margin="0" FontFamily="Verdana" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    <Rectangle VerticalAlignment="Center" Margin="0" HorizontalAlignment="Left" Opacity="1" Visibility="Visible" Width="12" Height="12">
-                        <Rectangle.Stroke>
-                            <ImageBrush/>
-                        </Rectangle.Stroke>
-                        <Rectangle.Fill>
-                            <VisualBrush Visual="{StaticResource appbar_clock}"/>
+                            <VisualBrush Visual="{StaticResource appbar_folder_open}"/>
                         </Rectangle.Fill>
                     </Rectangle>
                     <DockPanel.ToolTip>
                         <ToolTip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold"><Run Text="Check all your addons for updates"/></TextBlock>
-                            </StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Open addon library" />
                         </ToolTip>
                     </DockPanel.ToolTip>
                     <DockPanel.Resources>
@@ -180,8 +91,6 @@
                             <Style.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter Property="Cursor" Value="Hand" />
-                                </Trigger>
-                                <Trigger Property="IsMouseOver" Value="True">
                                     <Setter Property="Background" Value="#26FFFFFF"/>
                                 </Trigger>
                             </Style.Triggers>
@@ -189,9 +98,9 @@
                     </DockPanel.Resources>
                 </DockPanel>
 
-                <Separator Height="3" Margin="10,22,10,0" VerticalAlignment="Top" HorizontalContentAlignment="Stretch"/>
-                <ListBox x:Name="AddonList" Margin="10,25" BorderThickness="0,0,0,1" FontFamily="Verdana" AlternationCount="1" Padding="5"
-                     ItemsSource="{Binding LocalAddons}" SelectionChanged="AddonList_SelectionChanged" >
+                <Separator Height="3" Margin="10,22,10,0" VerticalAlignment="Top"/>
+                <ListBox x:Name="AddonList" Margin="10,25" BorderThickness="0,0,0,1" FontFamily="Verdana" Padding="5"
+                         ItemsSource="{Binding LocalAddons}" SelectionChanged="AddonList_SelectionChanged">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -200,160 +109,25 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Stretch">
-                                    <CheckBox IsChecked="{Binding Path=IsEnabled}">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                    <CheckBox IsChecked="{Binding Path=IsEnabled, Mode=TwoWay}">
                                         <CheckBox.ToolTip>
                                             <ToolTip>
-                                                <StackPanel>
-                                                    <TextBlock FontWeight="Bold">Install or uninstall this addon</TextBlock>
-                                                </StackPanel>
+                                                <TextBlock FontWeight="Bold" Text="Install or uninstall this addon" />
                                             </ToolTip>
                                         </CheckBox.ToolTip>
                                     </CheckBox>
-                                    <TextBlock Text="{Binding Path=Name}" HorizontalAlignment="Left" Margin="0" />
-                                    <TextBlock Text="{Binding Path=UiVersion}" HorizontalAlignment="Left" Margin="5,0,0,0" />
-
-                                    <DockPanel>
-                                        <Rectangle Height="10" VerticalAlignment="Center" Margin="5,0,0,0" HorizontalAlignment="Left" Opacity="1" Width="10">
-                                            <Rectangle.Stroke>
-                                                <ImageBrush/>
-                                            </Rectangle.Stroke>
-                                            <Rectangle.Fill>
-                                                <VisualBrush Visual="{StaticResource appbar_check}" />
-                                            </Rectangle.Fill>
-                                            <Rectangle.Style>
-                                                <Style TargetType="Rectangle">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Path=IsUptoDate}" Value="True">
-                                                            <Setter Property="Visibility"  Value="Visible"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Rectangle.Style>
-                                            <Rectangle.ToolTip>
-                                                <ToolTip>
-                                                    <StackPanel>
-                                                        <TextBlock FontWeight="Bold">Addon is uptodate</TextBlock>
-                                                    </StackPanel>
-                                                </ToolTip>
-                                            </Rectangle.ToolTip>
-                                        </Rectangle>
-
-                                        <Rectangle Height="10" VerticalAlignment="Center" Margin="5,0,0,0" HorizontalAlignment="Left" Opacity="1" Width="10" MouseDown="AddonDownloadUpdate" Panel.ZIndex="-5">
-                                            <Rectangle.Fill>
-                                                <VisualBrush Visual="{StaticResource appbar_download_addons}" />
-                                            </Rectangle.Fill>
-                                            <Rectangle.Style>
-                                                <Style TargetType="Rectangle">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Path=IsUptoDate}" Value="False">
-                                                            <Setter Property="Visibility"  Value="Visible"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Path=IsNotSuported}" Value="True">
-                                                            <Setter Property="Visibility"  Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Path=ShouldShowDLIcon}" Value="False">
-                                                            <Setter Property="Visibility"  Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Rectangle.Style>
-                                            <Rectangle.ToolTip>
-                                                <ToolTip>
-                                                    <StackPanel>
-                                                        <TextBlock FontWeight="Bold">Addon outdated</TextBlock>
-                                                        <TextBlock>A new version of this addon is available</TextBlock>
-                                                    </StackPanel>
-                                                </ToolTip>
-                                            </Rectangle.ToolTip>
-                                            <Rectangle.Resources>
-                                                <Style TargetType="{x:Type Rectangle}">
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Cursor" Value="Hand" />
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Rectangle.Resources>
-                                        </Rectangle>
-
-                                        <Rectangle Height="10" VerticalAlignment="Center" HorizontalAlignment="Left" Opacity="1" Width="10">
-                                            <Rectangle.Fill>
-                                                <VisualBrush Visual="{StaticResource notSuported}" />
-                                            </Rectangle.Fill>
-                                            <Rectangle.Style>
-                                                <Style TargetType="Rectangle">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Setter Property="Margin" Value="5,0,0,0" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Path=IsNotSuported}" Value="True">
-                                                            <Setter Property="Visibility"  Value="Visible"/>
-                                                        </DataTrigger>
-
-                                                        <DataTrigger Binding="{Binding Path=IsUptoDate}" Value="False">
-                                                            <Setter Property="Margin"  Value="5,0,0,0"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Rectangle.Style>
-                                            <Rectangle.ToolTip>
-                                                <ToolTip>
-                                                    <StackPanel>
-                                                        <TextBlock FontWeight="Bold">Not Supported</TextBlock>
-                                                        <TextBlock>This addon is no longer suported and may not work</TextBlock>
-                                                    </StackPanel>
-                                                </ToolTip>
-                                            </Rectangle.ToolTip>
-                                        </Rectangle>
-
-                                        <Rectangle Height="10" VerticalAlignment="Center" HorizontalAlignment="Left" Opacity="1" Width="10">
-                                            <Rectangle.Fill>
-                                                <VisualBrush Visual="{StaticResource appbar_clock}" />
-                                            </Rectangle.Fill>
-                                            <Rectangle.Style>
-                                                <Style TargetType="Rectangle">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Setter Property="Margin" Value="5,0,0,0" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Path=IsUpdating}" Value="True">
-                                                            <Setter Property="Visibility"  Value="Visible"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Rectangle.Style>
-                                            <Rectangle.ToolTip>
-                                                <ToolTip>
-                                                    <StackPanel>
-                                                        <TextBlock FontWeight="Bold">Updating....</TextBlock>
-                                                        <TextBlock>Please hang on</TextBlock>
-                                                    </StackPanel>
-                                                </ToolTip>
-                                            </Rectangle.ToolTip>
-                                        </Rectangle>
-                                    </DockPanel>
-
+                                    <TextBlock Text="{Binding Path=Name}" Margin="4,0,0,0" />
+                                    <TextBlock Text="{Binding Path=UiVersion}" Margin="5,0,0,0" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding Path=Author}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
-
-
+                                <TextBlock Grid.Column="1" Text="{Binding Path=Author}" Margin="0,0,10,0"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
                         <ContextMenu>
-                            <StackPanel Orientation="Horizontal" MouseDown="AddonDownloadUpdate">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Left" Opacity="1" Width="12">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Visual="{StaticResource appbar_download}" />
-                                    </Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Margin="-5 0 0 0" Text="Download Update"/>
-                            </StackPanel>
-
                             <StackPanel Orientation="Horizontal" MouseDown="AddonDeleteFromLibrary">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Left" Opacity="1" Width="12">
+                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
                                     <Rectangle.Fill>
                                         <VisualBrush Visual="{StaticResource appbar_close}" />
                                     </Rectangle.Fill>
@@ -362,36 +136,33 @@
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" MouseDown="Btt_OpenAddonLocation">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Left" Opacity="1" Width="12">
+                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
                                     <Rectangle.Fill>
                                         <VisualBrush Visual="{StaticResource appbar_magnify}" />
                                     </Rectangle.Fill>
                                 </Rectangle>
                                 <TextBlock Margin="-5 0 0 0" Text="Open Location"/>
                             </StackPanel>
-                            
                         </ContextMenu>
                     </ListBox.ContextMenu>
                 </ListBox>
-                <Label Content="{Binding StatusMessage}" Margin="10,0,0,5" VerticalAlignment="Bottom" VerticalContentAlignment="Bottom" Padding="0"/>
+                <Label Content="{Binding StatusMessage}" Margin="10,0,0,5" VerticalAlignment="Bottom" Padding="0"/>
             </Grid>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,25" Width="3"/>
             <Grid Grid.Column="2" Margin="0,1,0,0">
-                <Label Content="Addon Details" VerticalAlignment="Top" Margin="0" HorizontalContentAlignment="Center" MaxWidth="200" VerticalContentAlignment="Center" FontFamily="Verdana" FontWeight="Bold"/>
-                <Separator Height="3" Margin="10,22,10,0" VerticalAlignment="Top" HorizontalContentAlignment="Stretch"/>
+                <Label Content="Addon Details" VerticalAlignment="Top" HorizontalContentAlignment="Center" FontFamily="Verdana" FontWeight="Bold"/>
+                <Separator Height="3" Margin="10,22,10,0" VerticalAlignment="Top"/>
                 <Label Content="{Binding SelectedAddon.UiNameAndVersion}" Margin="10,30,10,0" VerticalAlignment="Top" Height="25" FontFamily="Verdana"/>
                 <Label Content="{Binding SelectedAddon.UiAuthor}" Margin="10,50,10,0" VerticalAlignment="Top" Height="25" FontFamily="Verdana"/>
                 <Label Content="{Binding SelectedAddon.UiType}" Margin="10,72,10,0" VerticalAlignment="Top" Height="25" FontFamily="Verdana"/>
-                <RichTextBox Margin="10,100,10,55" IsReadOnly="True" FontFamily="Verdana">
+                <RichTextBox Margin="10,100,10,10" IsReadOnly="True" FontFamily="Verdana">
                     <FlowDocument>
                         <Paragraph>
-                            <Run Text="{Binding SelectedAddon.Description}"/>
+                            <Run Text="{Binding SelectedAddon.Description, Mode=OneWay}"/>
                         </Paragraph>
                     </FlowDocument>
                 </RichTextBox>
-                <Button x:Name="Btt_OpenAddonPage" Content="Open Addon Page" Margin="10,0,10,25" VerticalAlignment="Bottom" FontFamily="Verdana" Click="Btt_OpenAddonPage_Click"/>
             </Grid>
-
         </Grid>
     </Grid>
 </Controls:MetroWindow>

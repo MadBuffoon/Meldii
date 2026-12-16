@@ -1,13 +1,64 @@
 # Meldii
-<img src="https://ci.appveyor.com/api/projects/status/9f4p2rp5pqcu789m?retina=true" height="22px"/>
 
-Melder v2
+Offline addon manager for Firefall. This is a revival of the MIT-licensed Meldii app (originally by Arkii, forked from GoomiiV2/Meldii). It runs on .NET 8 and does not connect to the internet.
 
-<img src="https://raw.githubusercontent.com/GoomiChan/Meldii/master/Media/ss1.png"/>
+![Meldii](Media/ss1.png)
 
-<b>Features:</b>
-<ul>
-<li>Backwards compatablity with Melder. (Meldii is a drop in replacement)</li>
-<li>Open source, if you care about that sorta thing</li>
-<li>More support for addon repos, more for the devs than the end users</li>
-</ul>
+Copyright (c) 2015 Arkii. See [LICENSE](LICENSE).
+
+## What changed
+
+Older Meldii downloaded addons, logged into the Firefall forums, checked GitHub for a new Meldii.exe, and asked the Firefall patch server if the game was out of date. Those sites are gone. This build does not call them.
+
+Removed:
+
+- The built-in updater (`Meldii.Updater`, `--update`, and the version check)
+- The Firefall patch check (`operator.firefall.com` and the "check for patches" setting)
+- Forum, direct-download, and Git addon providers
+- The "Check For Updates" button and the per-addon download icon
+- One-click `melder://` installs and the registry keys they wrote
+- Links that opened the old forum and addon pages
+- The Help panel's forum BBCode generator
+- The prompt that offered to download .NET 4.5
+
+Still works, all on your PC:
+
+- The addon library at `%LOCALAPPDATA%\Melder\addons`
+- Dragging a `.zip` onto the window
+- The library folder watcher (zips you copy in show up in the list)
+- Enabling and disabling addons (installed under `Documents\Firefall\Addons`)
+- Enabling and disabling mods (copied into the game folder, with a backup of the files they replace)
+- Finding the Firefall folder, or setting it yourself in Settings
+- Launching Firefall, including through Steam (`steam://run/227700`)
+
+Startup does not crash when Firefall is not installed, or when an old settings file or forum cookie is still on disk. The cookie is ignored.
+
+## Add an addon
+
+1. Get the addon as a `.zip` that contains a `melder_info.ini` file. These are the same zips Melder and older Meldii used.
+2. Drag the zip onto the Meldii window, or copy it into `%LOCALAPPDATA%\Melder\addons`.
+3. Tick the addon in the list to install it. Untick it to remove it.
+
+Right-click an addon to delete the zip from the library, or to open the folder it was installed to.
+
+If Firefall is in a protected folder such as Program Files, Meldii asks to restart as administrator so it can copy mods into the game folder. Managing the library does not need administrator rights.
+
+## Build
+
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build, and the **.NET 8 Desktop Runtime** to run the app.
+
+```
+dotnet build -c Release
+```
+
+Single-file exe (framework-dependent, not trimmed, still needs the .NET 8 Desktop Runtime):
+
+```
+dotnet publish -c Release -p:PublishProfile=SingleFile
+```
+
+The exe is written to `publish\`.
+
+## License
+
+MIT. Copyright (c) 2015 Arkii. The copyright notice in [LICENSE](LICENSE) is unchanged.

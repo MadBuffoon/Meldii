@@ -1,11 +1,11 @@
 ﻿<UserControl x:Class="Meldii.Windows.SettingsFlyout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:ThemesEnum="clr-namespace:Meldii.Views"
-             xmlns:System="clr-namespace:System;assembly=mscorlib"
-             mc:Ignorable="d" 
+             xmlns:System="clr-namespace:System;assembly=System.Runtime"
+             mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="400" DataContextChanged="UserControl_DataContextChanged">
 
     <UserControl.Resources>
@@ -21,8 +21,7 @@
             </ObjectDataProvider.MethodParameters>
         </ObjectDataProvider>
     </UserControl.Resources>
-    
-    
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" Width="Auto" Height="Auto" Margin="0 0 0 15">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -36,6 +35,9 @@
 
             <Expander Grid.Row="0" x:Name="panel1" Header="Meldii Settings" Margin="5 5 5 0" Grid.ColumnSpan="2" IsExpanded="True">
                 <StackPanel Orientation="Vertical">
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,8"
+                               Text="Meldii stays on this PC. Drop a .zip onto the main window to add it to the library." />
+
                     <Label Content="Firefall Install Location:" />
                     <Grid>
                         <TextBox Text="{Binding FirefallInstall}" Margin="0,0,50,0" />
@@ -52,20 +54,11 @@
                         <Button Content="Find" Width="45" HorizontalAlignment="Right" VerticalAlignment="Top" Click="Btt_AddonLibFind" Grid.Column="1"/>
                     </Grid>
 
-                    <CheckBox Content="Enable Melder One Click Downloads" IsChecked="{Binding IsMelderProtocolEnabled}" VerticalAlignment="Top" Margin="0,5,5,0"/>
-
                     <CheckBox Content="Close Meldii on Firefall Launch" IsChecked="{Binding CloseMeldiiOnFirefallLaunch}" VerticalAlignment="Top" Margin="0,5,5,0"/>
-
-                    <CheckBox Content="Check for Firefall patchs on start" IsChecked="{Binding CheckForPatchs}" VerticalAlignment="Top" Margin="0,5,5,0"/>
 
                     <CheckBox Content="Launch Firefall with Steam" IsChecked="{Binding LaunchFirefallWithSteam}" VerticalAlignment="Top" Margin="0,5,5,0"/>
 
-                    <Button Width="auto" VerticalAlignment="Top" Margin="0,10,0,0" Click="Btt_SaveSettings">
-                        <StackPanel Orientation="Horizontal">
-                            <Image MaxHeight="12" MaxWidth="12" Margin="0,0,10,0" Name="Img_UAC" />
-                            <TextBlock Margin="0,0,10,0">Save Settings</TextBlock>
-                        </StackPanel>
-                    </Button>
+                    <Button Content="Save Settings" Width="auto" VerticalAlignment="Top" Margin="0,10,0,0" Click="Btt_SaveSettings"/>
                 </StackPanel>
             </Expander>
 
@@ -80,10 +73,6 @@
                     <Button Content="Save Settings" Width="auto" VerticalAlignment="Top" Margin="0,10,0,0" Click="Btt_SaveSettings"/>
                 </StackPanel>
             </Expander>
-            
-            <!-- <Expander Grid.Row="1" x:Name="panel2" Header="Addon Sttings" Grid.ColumnSpan="2">
-                
-            </Expander> -->
         </Grid>
     </ScrollViewer>
 </UserControl>
