@@ -1,6 +1,6 @@
 # Meldii
 
-Offline addon manager for Firefall. This is a revival of the MIT-licensed Meldii app (originally by Arkii, forked from GoomiiV2/Meldii). It runs on .NET 8 and does not connect to the internet.
+Offline addon manager for Firefall. This is a revival of the MIT-licensed Meldii app (originally by Arkii, forked from GoomiiV2/Meldii). It runs on .NET 8. Network calls happen only when GitHub addon updates are turned on in Settings.
 
 ![Meldii](Media/ss1.png)
 
@@ -41,11 +41,33 @@ Startup does not crash when Firefall is not installed, or when an old settings f
 
 If the zip has no `melder_info.ini`, Meldii asks whether to create one. The same form is under **Create Addon Info**. Fill in at least the title and destination, then save. A drop writes the ini into a copy in the library and does not change the original zip. Right-click an addon already in the list to edit its info.
 
-New info files use `TITLE`, `AUTHOR`, `VERSION`, `PATCH`, `URL`, `DESTINATION`, and `DESCRIPTION`. Older files that say `COMPATIBLE`, `DEST`, or `DESC` still load, and editing one keeps those names plus any extra lines such as `PROVIDERTYPE=git` or `UPDATEURL`. Those lines are not used to go online. A zip with no info guesses the title from its single top folder (or the zip name) and `gui/components/MainUI/Addons`, or `gui/lib` when the files are named `lib_*.lua`.
+New info files use `TITLE`, `AUTHOR`, `VERSION`, `PATCH`, `URL`, `DESTINATION`, and `DESCRIPTION`. Older files that say `COMPATIBLE`, `DEST`, or `DESC` still load, and editing one keeps those names plus any extra lines such as `PROVIDERTYPE=git` or `UPDATEURL`. `PROVIDERTYPE` is ignored. `UPDATEURL` is only used for the optional GitHub addon update check below. A zip with no info guesses the title from its single top folder (or the zip name) and `gui/components/MainUI/Addons`, or `gui/lib` when the files are named `lib_*.lua`.
 
 Right-click an addon to delete the zip from the library, or to open the folder it was installed to.
 
 If Firefall is in a protected folder such as Program Files, Meldii asks to restart as administrator so it can copy mods into the game folder. Managing the library does not need administrator rights.
+
+## Getting addon updates from GitHub (optional)
+
+Updates are off by default. A user turns them on in Settings with **Check GitHub for addon updates**. Until that box is ticked, Meldii does not contact GitHub.
+
+In `melder_info.ini`, set `URL` (or `UPDATEURL`) to `https://github.com/<owner>/<repo>`.
+
+Publish a GitHub release whose tag matches `VERSION`. A leading `v` is fine, such as `v1.1` or `1.1`. Don't mark it as a pre-release. Attach one `.zip` with `melder_info.ini` at the zip root.
+
+Users can then update one addon, or use **Update All**. Update All opens a review window, with a link to each release page, and downloads only what they confirm.
+
+Working example: [InfoBucket](https://github.com/MadBuffoon/InfoBucket) ([releases](https://github.com/MadBuffoon/InfoBucket/releases)). Its info file is:
+
+```
+TITLE=Infobucket
+AUTHOR=MadBuffoon
+VERSION=1.1
+PATCH=
+URL=https://github.com/MadBuffoon/InfoBucket
+DESTINATION=gui/components/MainUI/Addons
+DESCRIPTION=Shows your health, ammo, energy and shield info, plus your target info. Movable, scalable, with options.
+```
 
 ## Build
 
