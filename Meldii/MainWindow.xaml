@@ -73,55 +73,50 @@
             </Grid.ColumnDefinitions>
 
             <Grid Grid.Column="0" Margin="0,1,0,0">
-                <Grid VerticalAlignment="Top" Margin="10,0">
+                <Grid VerticalAlignment="Top" Margin="8,0,8,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*" MinWidth="0"/>
+                        <ColumnDefinition Width="*" MinWidth="0"/>
+                        <ColumnDefinition Width="*" MinWidth="0"/>
+                        <ColumnDefinition Width="*" MinWidth="0"/>
                     </Grid.ColumnDefinitions>
-                    <DockPanel Grid.Column="0" HorizontalAlignment="Left" Style="{StaticResource HeaderLink}" MouseDown="Btt_CreateAddonInfo"
+                    <DockPanel Grid.Column="0" Margin="0,0,8,0" Style="{StaticResource HeaderLink}" MouseDown="Btt_CreateAddonInfo"
                                ToolTip="Write a melder_info.ini. Title and destination are required.">
-                        <Label Content="Create Addon Info" VerticalAlignment="Center" Margin="0" FontFamily="Verdana" FontWeight="Bold"/>
-                        <Rectangle VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
+                        <Rectangle DockPanel.Dock="Right" VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
                             <Rectangle.Fill>
                                 <VisualBrush Visual="{StaticResource appbar_add}"/>
                             </Rectangle.Fill>
                         </Rectangle>
+                        <TextBlock Text="Create Addon Info" VerticalAlignment="Center" FontFamily="Verdana" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                     </DockPanel>
-                    <DockPanel Grid.Column="1" Style="{StaticResource HeaderLink}" MouseDown="Btt_OpenAddonLibrary_Click">
-                        <Label Content="Addon Library" VerticalAlignment="Center" Margin="0" FontFamily="Verdana" FontWeight="Bold"/>
-                        <Rectangle VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
+                    <DockPanel Grid.Column="1" Margin="0,0,8,0" Style="{StaticResource HeaderLink}" MouseDown="Btt_OpenAddonLibrary_Click"
+                               ToolTip="Open addon library">
+                        <Rectangle DockPanel.Dock="Right" VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
                             <Rectangle.Fill>
                                 <VisualBrush Visual="{StaticResource appbar_folder_open}"/>
                             </Rectangle.Fill>
                         </Rectangle>
-                        <DockPanel.ToolTip>
-                            <ToolTip>
-                                <TextBlock FontWeight="Bold" Text="Open addon library"/>
-                            </ToolTip>
-                        </DockPanel.ToolTip>
+                        <TextBlock Text="Addon Library" VerticalAlignment="Center" FontFamily="Verdana" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                     </DockPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <DockPanel Style="{StaticResource HeaderLink}" Margin="0,0,12,0" MouseDown="Btt_CheckGitHubUpdates"
-                                   IsEnabled="{Binding SettingsView.CheckGitHubUpdates}"
-                                   ToolTip="Ask GitHub if a newer release exists. This stays off until Check GitHub for addon updates is turned on.">
-                            <Label Content="Check for updates" VerticalAlignment="Center" Margin="0" FontFamily="Verdana" FontWeight="Bold"/>
-                            <Rectangle VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
-                                <Rectangle.Fill>
-                                    <VisualBrush Visual="{StaticResource appbar_clock}"/>
-                                </Rectangle.Fill>
-                            </Rectangle>
-                        </DockPanel>
-                        <DockPanel Style="{StaticResource HeaderLink}" MouseDown="Btt_UpdateAll" IsEnabled="{Binding CanUpdateAll}"
-                                   ToolTip="Review every addon that has a newer GitHub release, then update the ones you keep checked.">
-                            <Label Content="Update All" VerticalAlignment="Center" Margin="0" FontFamily="Verdana" FontWeight="Bold"/>
-                            <Rectangle VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
-                                <Rectangle.Fill>
-                                    <VisualBrush Visual="{StaticResource appbar_download}"/>
-                                </Rectangle.Fill>
-                            </Rectangle>
-                        </DockPanel>
-                    </StackPanel>
+                    <DockPanel Grid.Column="2" Margin="0,0,8,0" Style="{StaticResource HeaderLink}" MouseDown="Btt_CheckGitHubUpdates"
+                               IsEnabled="{Binding SettingsView.CheckGitHubUpdates}"
+                               ToolTip="Ask GitHub if a newer release exists. This stays off until Check GitHub for addon updates is turned on.">
+                        <Rectangle DockPanel.Dock="Right" VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
+                            <Rectangle.Fill>
+                                <VisualBrush Visual="{StaticResource appbar_clock}"/>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <TextBlock Text="Check for updates" VerticalAlignment="Center" FontFamily="Verdana" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                    </DockPanel>
+                    <DockPanel Grid.Column="3" Style="{StaticResource HeaderLink}" MouseDown="Btt_UpdateAll" IsEnabled="{Binding CanUpdateAll}"
+                               ToolTip="Review every addon that has a newer GitHub release, then update the ones you keep checked.">
+                        <Rectangle DockPanel.Dock="Right" VerticalAlignment="Center" Width="12" Height="12" Margin="4,0,0,0">
+                            <Rectangle.Fill>
+                                <VisualBrush Visual="{StaticResource appbar_download}"/>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <TextBlock Text="Update All" VerticalAlignment="Center" FontFamily="Verdana" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                    </DockPanel>
                 </Grid>
 
                 <Separator Height="3" Margin="10,22,10,0" VerticalAlignment="Top"/>
