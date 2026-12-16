@@ -223,6 +223,7 @@ namespace Meldii.Views
                             break;
                         case "compatible":
                         case "patch":
+                            // COMPATIBLE is the older name. PATCH is the one most addons use now.
                             Patch = value;
                             break;
                         case "url":
@@ -236,20 +237,24 @@ namespace Meldii.Views
                         case "source":
                             Source = value;
                             break;
-                        case "updateurl":
-                            UpdateURL = value;
-                            break;
                         case "desc":
                         case "description":
+                            // DESC is the older name. DESCRIPTION is the usual one.
                             isMultilineDesc = true;
                             Description = value;
                             break;
                         case "dest":
                         case "destination":
+                            // DEST is the older name. DESTINATION is the usual one. A trailing slash is kept.
                             Destination = value;
                             break;
                         case "providertype":
-                            // Old files name an online provider. Those are ignored; the addon still loads.
+                            // Old files may say git. That is stored only. Meldii does not contact a server.
+                            break;
+                        case "updateurl":
+                        case "dlurl":
+                            // Kept as text. Meldii does not download it.
+                            UpdateURL = value;
                             break;
                         case "installed":
                             InstalledFilesList.Add(value);

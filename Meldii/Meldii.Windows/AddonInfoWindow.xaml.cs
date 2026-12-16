@@ -15,6 +15,7 @@ namespace Meldii.Windows
         private bool _loading;
         private string _sourceZip;
         private string _libraryZip;
+        private MelderInfoDocument _style = new MelderInfoDocument();
 
         public AddonInfoWindow()
         {
@@ -58,6 +59,7 @@ namespace Meldii.Windows
 
         private void Apply(MelderInfoDocument doc)
         {
+            _style = doc ?? new MelderInfoDocument();
             _loading = true;
             TitleBox.Text = doc.Title ?? "";
             AuthorBox.Text = doc.Author ?? "";
@@ -90,6 +92,15 @@ namespace Meldii.Windows
             doc.Remove = SplitLines(RemoveBox.Text);
             doc.Ignore = SplitLines(IgnoreBox.Text);
             doc.Installed = SplitLines(InstalledBox.Text);
+            doc.PatchKey = _style.PatchKey;
+            doc.DestKey = _style.DestKey;
+            doc.DescKey = _style.DescKey;
+            doc.UpdateKey = _style.UpdateKey;
+            doc.SawPatch = _style.SawPatch;
+            doc.SawUrl = _style.SawUrl;
+            doc.SawDesc = _style.SawDesc;
+            doc.SawUpdate = _style.SawUpdate;
+            doc.UnknownLines = _style.UnknownLines ?? new System.Collections.Generic.List<string>();
             return doc;
         }
 

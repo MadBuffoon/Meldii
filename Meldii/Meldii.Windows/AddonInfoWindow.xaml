@@ -32,20 +32,20 @@
                 <Label Content="Version" Padding="0,8,0,0"/>
                 <TextBox x:Name="VersionBox" ToolTip="Addon version, such as 1.0 or 1.5. Leave blank to use 1.0." TextChanged="FieldChanged"/>
 
-                <Label Content="Compatible patch" Padding="0,8,0,0"/>
-                <TextBox x:Name="CompatibleBox" ToolTip="Firefall patch this was made for, such as 0.7.1679. Saved as COMPATIBLE. PATCH is the same key." TextChanged="FieldChanged"/>
+                <Label Content="Game patch / compatible version" Padding="0,8,0,0"/>
+                <TextBox x:Name="CompatibleBox" ToolTip="Firefall patch this addon was made for. New files save this as PATCH. An older file that says COMPATIBLE keeps that name." TextChanged="FieldChanged"/>
 
                 <Label Content="Page address" Padding="0,8,0,0"/>
                 <TextBox x:Name="UrlBox" ToolTip="Optional page for the addon. Meldii stores this text and does not open it." TextChanged="FieldChanged"/>
 
                 <Label Content="Destination" Padding="0,8,0,0"/>
-                <ComboBox x:Name="DestBox" IsEditable="True" ToolTip="Folder the files install into. Required. A normal addon uses gui/components/MainUI/Addons, which goes under Documents\Firefall\Addons." SelectionChanged="FieldChanged"/>
+                <ComboBox x:Name="DestBox" IsEditable="True" ToolTip="Folder the files install into. Required. A trailing slash is fine. New files save this as DESTINATION. An older file that says DEST keeps that name." SelectionChanged="FieldChanged"/>
                 <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.8"
-                           Text="Normal addon: gui/components/MainUI/Addons. Use a different folder only if the zip replaces files inside the game."/>
+                           Text="Most addons use gui/components/MainUI/Addons. lib_*.lua files usually use gui/lib."/>
 
                 <Label Content="Description" Padding="0,8,0,0"/>
                 <TextBox x:Name="DescBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" VerticalScrollBarVisibility="Auto"
-                         ToolTip="What the addon does. Extra lines are kept. A line that contains = is read as another field, so keep those out of the description."
+                         ToolTip="What the addon does. New files save this as DESCRIPTION. An older file that says DESC keeps that name. A line that contains = is read as another field."
                          TextChanged="FieldChanged"/>
 
                 <Expander Header="Advanced" Margin="0,12,0,0" IsExpanded="False">

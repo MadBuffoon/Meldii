@@ -17,9 +17,11 @@ namespace Meldii
         public static readonly string[] CommonDestinations = new[]
         {
             "gui/components/MainUI/Addons",
+            "gui/lib",
             "gui/components/MainUI",
-            "gui/components",
-            "gui"
+            "gui/components/MainUI/HUD",
+            "gui/components/MainUI/HUD/Reticle",
+            "gui/components/MainUI/Panels/Market"
         };
 
         public string Title = "";
@@ -34,6 +36,17 @@ namespace Meldii
         public List<string> Remove = new List<string>();
         public List<string> Ignore = new List<string>();
         public List<string> Installed = new List<string>();
+
+        // Which word the file used. New files use the modern names.
+        public string PatchKey = "PATCH";
+        public string DestKey = "DESTINATION";
+        public string DescKey = "DESCRIPTION";
+        public string UpdateKey = "UPDATEURL";
+        public bool SawPatch;
+        public bool SawUrl;
+        public bool SawDesc;
+        public bool SawUpdate;
+        public List<string> UnknownLines = new List<string>();
 
         public static MelderInfoDocument Blank()
         {
@@ -86,13 +99,36 @@ namespace Meldii
 
         public static string GuessTitle(string zipPath)
         {
+            string folder = SingleTopFolder(ListZipFiles(zipPath));
+            if (!string.IsNullOrEmpty(folder))
+                return folder;
             string name = Path.GetFileNameWithoutExtension(zipPath ?? "");
-            if (string.IsNullOrWhiteSpace(name))
-                return "";
-            return name.Replace('_', ' ').Trim();
+            return string.IsNullOrWhiteSpace(name) ? "" : name.Trim();
         }
 
         public static string GuessDest(string zipPath)
+        {
+            List<string> files = ListZipFiles(zipPath);
+            foreach (string file in files)
+            {
+                string leaf = Path.GetFileName(file.Replace('\\', '/'));
+                if (leaf.StartsWith("lib_", StringComparison.OrdinalIgnoreCase)
+                    && leaf.EndsWith(".lua", StringComparison.OrdinalIgnoreCase))
+                    return "gui/lib";
+            }
+
+            foreach (string file in files)
+            {
+                string leaf = Path.GetFileName(file.Replace('\\', '/'));
+                if (leaf.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)
+                    || leaf.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                    return DefaultDest;
+            }
+
+            return DefaultDest;
+        }
+
+        private static List<string> ListZipFiles(string zipPath)
         {
             var files = new List<string>();
             try
@@ -109,25 +145,28 @@ namespace Meldii
             }
             catch (Exception)
             {
-                return DefaultDest;
             }
+            return files;
+        }
 
-            if (files.Count == 0)
-                return DefaultDest;
-
+        private static string SingleTopFolder(List<string> files)
+        {
+            string top = null;
+            if (files == null || files.Count == 0)
+                return "";
             foreach (string file in files)
             {
-                if (file.IndexOf("gui/components/MainUI/Addons", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return DefaultDest;
+                string path = file.Replace('\\', '/').TrimStart('/');
+                int slash = path.IndexOf('/');
+                if (slash <= 0)
+                    return "";
+                string folder = path.Substring(0, slash);
+                if (top == null)
+                    top = folder;
+                else if (!string.Equals(top, folder, StringComparison.OrdinalIgnoreCase))
+                    return "";
             }
-
-            string prefix = CommonDirectory(files);
-            if (prefix.StartsWith("gui/components", StringComparison.OrdinalIgnoreCase))
-                return "gui/components";
-            if (prefix.StartsWith("gui", StringComparison.OrdinalIgnoreCase))
-                return "gui";
-
-            return DefaultDest;
+            return top ?? "";
         }
 
         public static MelderInfoDocument Read(TextReader reader)
@@ -160,30 +199,58 @@ namespace Meldii
                             doc.Version = value;
                             break;
                         case "compatible":
+                            doc.Compatible = value;
+                            doc.PatchKey = "COMPATIBLE";
+                            doc.SawPatch = true;
+                            break;
                         case "patch":
                             doc.Compatible = value;
+                            doc.PatchKey = "PATCH";
+                            doc.SawPatch = true;
                             break;
                         case "url":
                             doc.Url = value;
+                            doc.SawUrl = true;
                             break;
                         case "source":
                             doc.Source = value;
                             break;
                         case "updateurl":
+                            doc.UpdateUrl = value;
+                            doc.UpdateKey = "UPDATEURL";
+                            doc.SawUpdate = true;
+                            break;
                         case "dlurl":
                             doc.UpdateUrl = value;
+                            doc.UpdateKey = "DLURL";
+                            doc.SawUpdate = true;
                             break;
                         case "desc":
+                            descContinue = true;
+                            doc.Description = value;
+                            doc.DescKey = "DESC";
+                            doc.SawDesc = true;
+                            break;
                         case "description":
                             descContinue = true;
                             doc.Description = value;
+                            doc.DescKey = "DESCRIPTION";
+                            doc.SawDesc = true;
                             break;
                         case "dest":
+                            doc.Dest = value;
+                            doc.DestKey = "DEST";
+                            break;
                         case "destination":
                             doc.Dest = value;
+                            doc.DestKey = "DESTINATION";
                             break;
                         case "providertype":
-                            // FirefallForums, Git, and DirectDownload are old online names. Ignore them so the rest of the file still loads.
+                            // Old online provider name, including "git". Kept on the file when editing. Never contacted.
+                            doc.UnknownLines.Add(line);
+                            break;
+                        default:
+                            doc.UnknownLines.Add(line);
                             break;
                         case "remove":
                             if (value.Length > 0)
@@ -219,21 +286,31 @@ namespace Meldii
             text.AppendLine("TITLE=" + (Title ?? "").Trim());
             text.AppendLine("AUTHOR=" + (Author ?? "").Trim());
             text.AppendLine("VERSION=" + version);
-            if (!string.IsNullOrWhiteSpace(Compatible))
-                text.AppendLine("COMPATIBLE=" + Compatible.Trim());
-            if (!string.IsNullOrWhiteSpace(Url))
-                text.AppendLine("URL=" + Url.Trim());
-            text.AppendLine("DEST=" + (Dest ?? "").Trim());
-            AppendDesc(text, Description);
+            if (SawPatch || !string.IsNullOrWhiteSpace(Compatible))
+                text.AppendLine(PatchKey + "=" + (Compatible ?? "").Trim());
+            if (SawUrl || !string.IsNullOrWhiteSpace(Url))
+                text.AppendLine("URL=" + (Url ?? "").Trim());
+            text.AppendLine(DestKey + "=" + (Dest ?? "").Trim());
+            if (SawDesc || !string.IsNullOrWhiteSpace(Description))
+                AppendDesc(text, DescKey, Description);
 
             if (!string.IsNullOrWhiteSpace(Source))
                 text.AppendLine("SOURCE=" + Source.Trim());
-            if (!string.IsNullOrWhiteSpace(UpdateUrl))
-                text.AppendLine("UPDATEURL=" + UpdateUrl.Trim());
+            if (SawUpdate || !string.IsNullOrWhiteSpace(UpdateUrl))
+                text.AppendLine(UpdateKey + "=" + (UpdateUrl ?? "").Trim());
 
             AppendList(text, "REMOVE", Remove);
             AppendList(text, "IGNORE", Ignore);
             AppendList(text, "INSTALLED", Installed);
+
+            if (UnknownLines != null)
+            {
+                foreach (string line in UnknownLines)
+                {
+                    if (!string.IsNullOrWhiteSpace(line))
+                        text.AppendLine(line.TrimEnd('\r'));
+                }
+            }
             return text.ToString();
         }
 
@@ -315,12 +392,12 @@ namespace Meldii
             }
         }
 
-        private static void AppendDesc(StringBuilder text, string description)
+        private static void AppendDesc(StringBuilder text, string key, string description)
         {
             string desc = description ?? "";
             desc = desc.Replace("\r\n", "\n").Replace('\r', '\n');
             string[] lines = desc.Split('\n');
-            text.Append("DESC=" + lines[0]);
+            text.Append(key + "=" + lines[0]);
             for (int i = 1; i < lines.Length; i++)
                 text.Append("\n" + lines[i]);
             text.AppendLine();
@@ -343,27 +420,6 @@ namespace Meldii
             if (string.IsNullOrEmpty(name))
                 return false;
             return string.Equals(Path.GetFileName(name), Statics.MelderInfoFileName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string CommonDirectory(List<string> files)
-        {
-            string prefix = null;
-            foreach (string file in files)
-            {
-                int slash = file.LastIndexOf('/');
-                string dir = slash < 0 ? "" : file.Substring(0, slash);
-                if (prefix == null)
-                {
-                    prefix = dir;
-                    continue;
-                }
-                while (prefix.Length > 0 && !dir.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    int cut = prefix.LastIndexOf('/');
-                    prefix = cut < 0 ? "" : prefix.Substring(0, cut);
-                }
-            }
-            return prefix ?? "";
         }
     }
 
