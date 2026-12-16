@@ -1,8 +1,10 @@
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using MahApps.Metro.Controls;
 using Meldii.Views;
 
@@ -13,6 +15,9 @@ namespace Meldii.Windows
         private readonly MainViewModel _view;
         private bool _busy;
         private bool _stop;
+        private bool _closed;
+        private int _secondsLeft;
+        private DispatcherTimer _closeTimer;
 
         public ObservableCollection<UpdateRow> Rows { get; private set; }
         public string Progress { get; private set; }
@@ -36,6 +41,13 @@ namespace Meldii.Windows
             Progress = Rows.Count + " update(s) ready.";
             InitializeComponent();
             DataContext = this;
+            Closed += ReviewWindow_Closed;
+        }
+
+        private void ReviewWindow_Closed(object sender, EventArgs e)
+        {
+            _closed = true;
+            StopCloseTimer();
         }
 
         private async void UpdateSelected_Click(object sender, RoutedEventArgs e)
@@ -77,6 +89,14 @@ namespace Meldii.Windows
             }
 
             _busy = false;
+            if (!_stop && failed == 0 && done == chosen.Length)
+            {
+                if (_view != null)
+                    _view.StatusMessage = "All updates done.";
+                StartCloseCountdown();
+                return;
+            }
+
             string summary = done + " updated";
             if (failed > 0)
                 summary += ", " + failed + " failed";
@@ -87,6 +107,51 @@ namespace Meldii.Windows
             SetProgress(summary);
             if (_view != null)
                 _view.StatusMessage = summary;
+        }
+
+        private void StartCloseCountdown()
+        {
+            StopCloseTimer();
+            _secondsLeft = 3;
+            SetProgress("All updates done. Closing in " + _secondsLeft + "...");
+            _closeTimer = new DispatcherTimer();
+            _closeTimer.Interval = TimeSpan.FromSeconds(1);
+            _closeTimer.Tick += CloseTimer_Tick;
+            _closeTimer.Start();
+        }
+
+        private void CloseTimer_Tick(object sender, EventArgs e)
+        {
+            if (_closed)
+            {
+                StopCloseTimer();
+                return;
+            }
+
+            _secondsLeft--;
+            if (_secondsLeft <= 0)
+            {
+                StopCloseTimer();
+                try
+                {
+                    Close();
+                }
+                catch (Exception)
+                {
+                }
+                return;
+            }
+
+            SetProgress("All updates done. Closing in " + _secondsLeft + "...");
+        }
+
+        private void StopCloseTimer()
+        {
+            if (_closeTimer == null)
+                return;
+            _closeTimer.Stop();
+            _closeTimer.Tick -= CloseTimer_Tick;
+            _closeTimer = null;
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
