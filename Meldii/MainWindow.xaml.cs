@@ -33,6 +33,7 @@ namespace Meldii
             Statics.InitStaticData();
             MeldiiSettings.Self.Load();
             Statics.EnsureSettings();
+            GithubAddonUpdates.CleanupSelfUpdateFiles();
 
             if (Statics.NeedAdmin() && !Statics.IsAdministrator())
                 Statics.RunAsAdmin(Statics.LaunchArgs);
@@ -53,8 +54,7 @@ namespace Meldii
             Dispatcher.BeginInvoke(new Action(async () =>
             {
                 Statics.SuppressAddonActions = false;
-                if (MeldiiSettings.Self.CheckGitHubUpdates)
-                    await GithubAddonUpdates.CheckLibraryAsync(ViewModel);
+                await RunGitHubChecksAsync();
             }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
@@ -359,10 +359,157 @@ namespace Meldii
             if (!MeldiiSettings.Self.CheckGitHubUpdates)
             {
                 if (ViewModel != null)
-                    ViewModel.StatusMessage = "Turn on Check GitHub for addon updates in Settings first.";
+                    ViewModel.StatusMessage = "Turn on Check GitHub for updates in Settings first.";
                 return;
             }
-            await GithubAddonUpdates.CheckLibraryAsync(ViewModel);
+            await RunGitHubChecksAsync();
+        }
+
+        private int _gitHubChecks;
+
+        private async Task RunGitHubChecksAsync()
+        {
+            if (MeldiiSettings.Self == null || !MeldiiSettings.Self.CheckGitHubUpdates)
+                return;
+            if (System.Threading.Interlocked.Exchange(ref _gitHubChecks, 1) == 1)
+                return;
+            try
+            {
+                await GithubAddonUpdates.CheckLibraryAsync(ViewModel);
+                MeldiiReleaseOffer offer = await GithubAddonUpdates.FindSelfUpdateAsync(ViewModel);
+                if (offer != null)
+                    await PromptSelfUpdateAsync(offer);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("GitHub check: " + ex);
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = "Meldii: GitHub check failed.";
+            }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _gitHubChecks, 0);
+            }
+        }
+
+        private async Task PromptSelfUpdateAsync(MeldiiReleaseOffer offer)
+        {
+            try
+            {
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = "Meldii v" + offer.RemoteVersion + " is available.";
+
+                while (true)
+                {
+                    var settings = new MetroDialogSettings()
+                    {
+                        AffirmativeButtonText = "Update",
+                        NegativeButtonText = "Not now",
+                        FirstAuxiliaryButtonText = "View release notes",
+                        ColorScheme = MetroDialogColorScheme.Accented
+                    };
+                    string message = "Meldii v" + offer.RemoteVersion + " is available (you have v" + offer.LocalVersion + "). Update now?";
+                    MessageDialogResult result = await this.ShowMessageAsync(
+                        "Meldii update",
+                        message,
+                        MessageDialogStyle.AffirmativeAndNegativeAndSingleAuxiliary,
+                        settings);
+                    if (result == MessageDialogResult.FirstAuxiliary)
+                    {
+                        OpenMeldiiReleasePage(offer.PageUrl);
+                        continue;
+                    }
+                    if (result == MessageDialogResult.Affirmative)
+                    {
+                        bool ok = await GithubAddonUpdates.ApplySelfUpdateAsync(ViewModel, offer);
+                        if (ViewModel == null)
+                            return;
+                        if (ok)
+                            ViewModel.ShowMeldiiRestart(offer.RemoteVersion);
+                        else
+                            ViewModel.ShowMeldiiAvailable(offer.RemoteVersion, offer.PageUrl);
+                        return;
+                    }
+
+                    if (ViewModel != null)
+                    {
+                        ViewModel.ShowMeldiiAvailable(offer.RemoteVersion, offer.PageUrl);
+                        ViewModel.StatusMessage = "Meldii v" + offer.RemoteVersion + " is available.";
+                    }
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii update prompt: " + ex);
+                if (ViewModel != null)
+                {
+                    ViewModel.StatusMessage = "Meldii update skipped.";
+                    ViewModel.ShowMeldiiAvailable(offer.RemoteVersion, offer.PageUrl);
+                }
+            }
+        }
+
+        private void Btt_OpenMeldiiRelease(object sender, MouseButtonEventArgs e)
+        {
+            OpenMeldiiReleasePage(ViewModel == null ? "" : ViewModel.MeldiiReleaseUrl);
+            e.Handled = true;
+        }
+
+        private void Btt_DismissMeldiiNotice(object sender, MouseButtonEventArgs e)
+        {
+            if (ViewModel != null)
+                ViewModel.DismissMeldiiNotice();
+            e.Handled = true;
+        }
+
+        private void Btt_RestartMeldii(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            try
+            {
+                string exe = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(exe))
+                {
+                    if (ViewModel != null)
+                        ViewModel.StatusMessage = "Meldii: could not restart.";
+                    return;
+                }
+                var info = new ProcessStartInfo();
+                info.FileName = exe;
+                info.UseShellExecute = true;
+                string dir = Path.GetDirectoryName(exe);
+                if (!string.IsNullOrEmpty(dir))
+                    info.WorkingDirectory = dir;
+                Process.Start(info);
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii restart: " + ex.Message);
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = "Meldii: could not restart.";
+            }
+        }
+
+        private void OpenMeldiiReleasePage(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                url = "https://github.com/MadBuffoon/Meldii/releases/latest";
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Open Meldii release page: " + ex.Message);
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = "Could not open the Meldii release page.";
+            }
         }
 
         private async void Btt_UpdateAddon(object sender, MouseButtonEventArgs e)

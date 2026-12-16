@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -307,6 +308,31 @@ namespace Meldii
 
         private static async Task<ReleaseInfo> ReadLatestAsync(HttpClient http, string owner, string repo)
         {
+            GitHubRelease release = await FetchLatestAsync(http, owner, repo);
+            if (release == null || string.IsNullOrWhiteSpace(release.TagName))
+                return null;
+
+            string zip = null;
+            if (release.Assets != null)
+            {
+                foreach (GitHubAsset asset in release.Assets)
+                {
+                    if (asset == null || string.IsNullOrWhiteSpace(asset.Name) || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+                        continue;
+                    if (!asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!IsGitHubDownload(asset.BrowserDownloadUrl))
+                        continue;
+                    zip = asset.BrowserDownloadUrl;
+                    break;
+                }
+            }
+
+            return new ReleaseInfo { Tag = release.TagName.Trim(), ZipUrl = zip, PageUrl = release.HtmlUrl };
+        }
+
+        private static async Task<GitHubRelease> FetchLatestAsync(HttpClient http, string owner, string repo)
+        {
             string api = "https://api.github.com/repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(repo) + "/releases/latest";
             using (HttpResponseMessage response = await http.GetAsync(api))
             {
@@ -318,28 +344,335 @@ namespace Meldii
                     throw new HttpRequestException("HTTP " + (int)response.StatusCode);
 
                 string json = await response.Content.ReadAsStringAsync();
-                GitHubRelease release = JsonSerializer.Deserialize<GitHubRelease>(json);
+                return JsonSerializer.Deserialize<GitHubRelease>(json);
+            }
+        }
+
+        private static bool _selfUpdated;
+
+        /// <summary>
+        /// Asks GitHub which Meldii release is current. Does not download anything.
+        /// HttpClient is created only when Check GitHub for updates is on.
+        /// </summary>
+        public static async Task<MeldiiReleaseOffer> FindSelfUpdateAsync(MainViewModel view)
+        {
+            if (!UpdatesAllowed(view) || _selfUpdated)
+                return null;
+
+            HttpClient http = null;
+            try
+            {
+                http = CreateClient();
+                GitHubRelease release = await FetchLatestAsync(http, "MadBuffoon", "Meldii");
+                if (!UpdatesAllowed(view))
+                    return null;
                 if (release == null || string.IsNullOrWhiteSpace(release.TagName))
+                {
+                    Debug.WriteLine("Meldii: no GitHub release.");
+                    Note(view, "Meldii: no GitHub release.");
+                    return null;
+                }
+
+                string remote = StripLeadingV(release.TagName);
+                string local = RunningVersion();
+                if (!IsNewer(remote, local))
                     return null;
 
-                string zip = null;
-                if (release.Assets != null)
+                var offer = new MeldiiReleaseOffer();
+                offer.RemoteVersion = remote;
+                offer.LocalVersion = RunningVersionLabel();
+                offer.PageUrl = string.IsNullOrWhiteSpace(release.HtmlUrl)
+                    ? "https://github.com/MadBuffoon/Meldii/releases/latest"
+                    : release.HtmlUrl;
+
+                string assetName = RunningBuildIsSelfContained() ? "Meldii-selfcontained.exe" : "Meldii.exe";
+                GitHubAsset asset = FindAsset(release, assetName);
+                if (asset != null && asset.Size > 0 && IsGitHubDownload(asset.BrowserDownloadUrl))
                 {
-                    foreach (GitHubAsset asset in release.Assets)
+                    offer.DownloadUrl = asset.BrowserDownloadUrl;
+                    offer.Size = asset.Size;
+                    offer.AssetName = asset.Name;
+                }
+                return offer;
+            }
+            catch (Exception ex)
+            {
+                string message = Friendly("Meldii", ex);
+                Debug.WriteLine(message);
+                Debug.WriteLine(ex.ToString());
+                Note(view, message);
+                return null;
+            }
+            finally
+            {
+                if (http != null)
+                    http.Dispose();
+            }
+        }
+
+        public static async Task<bool> ApplySelfUpdateAsync(MainViewModel view, MeldiiReleaseOffer offer)
+        {
+            if (!UpdatesAllowed(view) || offer == null || _selfUpdated)
+                return false;
+
+            string exe = Environment.ProcessPath;
+            string dir = string.IsNullOrEmpty(exe) ? "" : Path.GetDirectoryName(exe);
+            string tmp = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "Meldii.update.tmp");
+            bool swapped = false;
+            HttpClient http = null;
+            try
+            {
+                if (string.IsNullOrEmpty(exe) || string.IsNullOrEmpty(dir) || !File.Exists(exe))
+                {
+                    Debug.WriteLine("Meldii update skipped: no program path.");
+                    Status(view, "Meldii update skipped.");
+                    return false;
+                }
+                if (string.IsNullOrEmpty(offer.DownloadUrl) || offer.Size <= 0 || !IsGitHubDownload(offer.DownloadUrl))
+                {
+                    Debug.WriteLine("Meldii update skipped: no matching " + (RunningBuildIsSelfContained() ? "Meldii-selfcontained.exe" : "Meldii.exe") + " asset.");
+                    Status(view, "Meldii update skipped.");
+                    return false;
+                }
+
+                Status(view, "Downloading Meldii v" + offer.RemoteVersion + "...");
+                http = CreateClient();
+                TryDelete(tmp);
+                using (HttpResponseMessage response = await http.GetAsync(offer.DownloadUrl, HttpCompletionOption.ResponseHeadersRead))
+                {
+                    if (response.StatusCode == HttpStatusCode.Forbidden || (int)response.StatusCode == 429)
+                        throw new HttpRequestException("HTTP 403");
+                    if (!response.IsSuccessStatusCode)
+                        throw new HttpRequestException("HTTP " + (int)response.StatusCode);
+
+                    using (Stream input = await response.Content.ReadAsStreamAsync())
+                    using (FileStream output = File.Create(tmp))
                     {
-                        if (asset == null || string.IsNullOrWhiteSpace(asset.Name) || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
-                            continue;
-                        if (!asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        if (!IsGitHubDownload(asset.BrowserDownloadUrl))
-                            continue;
-                        zip = asset.BrowserDownloadUrl;
-                        break;
+                        byte[] buffer = new byte[81920];
+                        long got = 0;
+                        int lastPercent = -1;
+                        int read;
+                        while ((read = await input.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                        {
+                            await output.WriteAsync(buffer, 0, read);
+                            got += read;
+                            int percent = (int)Math.Min(100, got * 100 / offer.Size);
+                            if (percent != lastPercent)
+                            {
+                                lastPercent = percent;
+                                Status(view, "Downloading Meldii v" + offer.RemoteVersion + "... " + percent + "%");
+                            }
+                        }
                     }
                 }
 
-                return new ReleaseInfo { Tag = release.TagName.Trim(), ZipUrl = zip, PageUrl = release.HtmlUrl };
+                var info = new FileInfo(tmp);
+                if (!info.Exists || info.Length != offer.Size || !IsValidPe(tmp))
+                {
+                    Debug.WriteLine("Meldii update skipped: download size " + (info.Exists ? info.Length.ToString() : "missing") + ", expected " + offer.Size + ".");
+                    Status(view, "Meldii update skipped.");
+                    return false;
+                }
+
+                swapped = SwapExe(exe, tmp);
+                if (!swapped || !File.Exists(exe))
+                {
+                    Debug.WriteLine("Meldii update skipped: could not replace " + exe);
+                    Status(view, "Meldii update skipped.");
+                    return false;
+                }
+
+                _selfUpdated = true;
+                Status(view, "Meldii updated to v" + offer.RemoteVersion + ". Restart to use it.");
+                return true;
             }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.ToString());
+                if (ex is HttpRequestException || ex is TaskCanceledException || ex is TimeoutException || ex is IOException)
+                    Status(view, Friendly("Meldii", ex));
+                else
+                    Status(view, "Meldii update skipped.");
+                return false;
+            }
+            finally
+            {
+                if (!swapped)
+                    TryDelete(tmp);
+                if (http != null)
+                    http.Dispose();
+            }
+        }
+
+        public static void CleanupSelfUpdateFiles()
+        {
+            try
+            {
+                string exe = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(exe))
+                    return;
+                string dir = Path.GetDirectoryName(exe);
+                if (string.IsNullOrEmpty(dir))
+                    return;
+                TryDelete(Path.Combine(dir, "Meldii.old.exe"));
+                TryDelete(Path.Combine(dir, "Meldii.update.tmp"));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii cleanup: " + ex.Message);
+            }
+        }
+
+        private static bool SwapExe(string exePath, string tmpPath)
+        {
+            string oldPath = Path.Combine(Path.GetDirectoryName(exePath), "Meldii.old.exe");
+            bool renamed = false;
+            try
+            {
+                if (File.Exists(oldPath))
+                    File.Delete(oldPath);
+                File.Move(exePath, oldPath);
+                renamed = true;
+                File.Move(tmpPath, exePath);
+                return File.Exists(exePath);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii swap: " + ex);
+                if (renamed && !File.Exists(exePath) && File.Exists(oldPath))
+                {
+                    try
+                    {
+                        File.Move(oldPath, exePath);
+                    }
+                    catch (Exception moveBack)
+                    {
+                        Debug.WriteLine("Meldii rollback: " + moveBack);
+                        try
+                        {
+                            if (!File.Exists(exePath))
+                                File.Copy(oldPath, exePath);
+                        }
+                        catch (Exception copyBack)
+                        {
+                            Debug.WriteLine("Meldii rollback copy: " + copyBack);
+                        }
+                    }
+                }
+                return false;
+            }
+        }
+
+        private static bool IsValidPe(string path)
+        {
+            try
+            {
+                using (FileStream stream = File.OpenRead(path))
+                {
+                    if (stream.Length < 64)
+                        return false;
+                    byte[] dos = new byte[64];
+                    if (stream.Read(dos, 0, 64) != 64)
+                        return false;
+                    if (dos[0] != (byte)'M' || dos[1] != (byte)'Z')
+                        return false;
+                    int pe = dos[0x3C] | (dos[0x3D] << 8) | (dos[0x3E] << 16) | (dos[0x3F] << 24);
+                    if (pe < 0 || pe > stream.Length - 4)
+                        return false;
+                    stream.Position = pe;
+                    byte[] sig = new byte[4];
+                    if (stream.Read(sig, 0, 4) != 4)
+                        return false;
+                    return sig[0] == (byte)'P' && sig[1] == (byte)'E' && sig[2] == 0 && sig[3] == 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii PE check: " + ex.Message);
+                return false;
+            }
+        }
+
+        // The framework-dependent exe is about 5 MB. The self-contained exe is about 70 MB.
+        private static bool RunningBuildIsSelfContained()
+        {
+            try
+            {
+                string path = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                    return false;
+                return new FileInfo(path).Length >= 40L * 1024 * 1024;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii build kind: " + ex.Message);
+                return false;
+            }
+        }
+
+        private static GitHubAsset FindAsset(GitHubRelease release, string name)
+        {
+            if (release == null || release.Assets == null || string.IsNullOrEmpty(name))
+                return null;
+            foreach (GitHubAsset asset in release.Assets)
+            {
+                if (asset == null || string.IsNullOrWhiteSpace(asset.Name) || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+                    continue;
+                if (asset.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                    return asset;
+            }
+            return null;
+        }
+
+        private static string RunningVersion()
+        {
+            try
+            {
+                Version version = Assembly.GetExecutingAssembly().GetName().Version;
+                if (version != null)
+                    return version.ToString();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Meldii version: " + ex.Message);
+            }
+            return "0.0";
+        }
+
+        private static string RunningVersionLabel()
+        {
+            try
+            {
+                Version version = Assembly.GetExecutingAssembly().GetName().Version;
+                if (version == null)
+                    return "0.0";
+                if (version.Revision > 0)
+                    return version.ToString();
+                if (version.Build >= 0)
+                    return version.ToString(3);
+                return version.ToString();
+            }
+            catch (Exception)
+            {
+                return RunningVersion();
+            }
+        }
+
+        private static void Note(MainViewModel view, string text)
+        {
+            if (view == null || string.IsNullOrEmpty(text))
+                return;
+            Action apply = delegate
+            {
+                if (string.IsNullOrEmpty(view.StatusMessage))
+                    view.StatusMessage = text;
+                else if (view.StatusMessage.IndexOf(text, StringComparison.Ordinal) < 0)
+                    view.StatusMessage = view.StatusMessage.TrimEnd() + " " + text;
+            };
+            if (App.Current != null && !App.Current.Dispatcher.CheckAccess())
+                App.Current.Dispatcher.Invoke(apply);
+            else
+                apply();
         }
 
         private static bool IsGitHubDownload(string url)
@@ -519,6 +852,18 @@ namespace Meldii
             public string Name { get; set; }
             [JsonPropertyName("browser_download_url")]
             public string BrowserDownloadUrl { get; set; }
+            [JsonPropertyName("size")]
+            public long Size { get; set; }
         }
+    }
+
+    public class MeldiiReleaseOffer
+    {
+        public string RemoteVersion;
+        public string LocalVersion;
+        public string PageUrl;
+        public string DownloadUrl;
+        public long Size;
+        public string AssetName;
     }
 }
