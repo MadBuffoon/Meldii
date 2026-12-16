@@ -44,7 +44,22 @@ namespace Meldii.Views
 
         public string UiVersion
         {
-            get { return string.Format("(v{0})", Version); }
+            get
+            {
+                if (HasGithubUpdate)
+                    return string.Format("(v{0} / {1})", Version, AvailableVersion);
+                return string.Format("(v{0})", Version);
+            }
+        }
+
+        public bool HasGithubUpdate
+        {
+            get { return !_IsUptoDate && !string.IsNullOrEmpty(_AvailableVersion); }
+        }
+
+        public string GithubUpdateLabel
+        {
+            get { return HasGithubUpdate ? "Update to v" + _AvailableVersion : ""; }
         }
 
         public string UiNameAndVersion
@@ -81,6 +96,8 @@ namespace Meldii.Views
                 _AvailableVersion = value;
                 Update("UiVersion");
                 Update("AvailableVersion");
+                Update("HasGithubUpdate");
+                Update("GithubUpdateLabel");
             }
         }
 
@@ -91,6 +108,9 @@ namespace Meldii.Views
             {
                 _IsUptoDate = value;
                 Update("IsUptoDate");
+                Update("UiVersion");
+                Update("HasGithubUpdate");
+                Update("GithubUpdateLabel");
             }
         }
 

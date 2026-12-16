@@ -548,6 +548,19 @@ namespace Meldii.AddonProviders
             }
         }
 
+        public void ClearGithubUpdateMarkers()
+        {
+            if (MainView == null || MainView.LocalAddons == null)
+                return;
+            foreach (AddonMetaData addon in MainView.LocalAddons.ToArray())
+            {
+                addon.DownloadURL = null;
+                addon.AvailableVersion = "";
+                addon.IsUptoDate = true;
+                addon.IsUpdating = false;
+            }
+        }
+
         public void ReloadZip(string zipPath)
         {
             if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))

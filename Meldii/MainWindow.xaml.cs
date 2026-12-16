@@ -13,6 +13,7 @@ using MahApps.Metro.Controls;
 using MahApps.Metro.Controls.Dialogs;
 using Meldii.AddonProviders;
 using Meldii.DataStructures;
+using Meldii.Views;
 using Meldii.Windows;
 
 namespace Meldii
@@ -49,7 +50,12 @@ namespace Meldii
             Statics.AddonManager = AddonManager;
 
             // Wait until the list has bound before a checkbox click installs or removes files.
-            Dispatcher.BeginInvoke(new Action(() => Statics.SuppressAddonActions = false), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                Statics.SuppressAddonActions = false;
+                if (MeldiiSettings.Self.CheckGitHubUpdates)
+                    await GithubAddonUpdates.CheckLibraryAsync(ViewModel);
+            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void Btt_LaunchFirefall(object sender, RoutedEventArgs e)
@@ -237,6 +243,35 @@ namespace Meldii
             editor.Owner = this;
             editor.PrepareForLibraryZip(sourceZip, dest, !sameFile);
             editor.ShowDialog();
+        }
+
+        private async void Btt_CheckGitHubUpdates(object sender, RoutedEventArgs e)
+        {
+            if (!MeldiiSettings.Self.CheckGitHubUpdates)
+            {
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = "Turn on Check GitHub for addon updates in Settings first.";
+                return;
+            }
+            await GithubAddonUpdates.CheckLibraryAsync(ViewModel);
+        }
+
+        private async void Btt_UpdateAddon(object sender, MouseButtonEventArgs e)
+        {
+            if (ViewModel == null || ViewModel.SelectedAddon == null)
+                return;
+            await GithubAddonUpdates.UpdateAddonAsync(ViewModel, ViewModel.SelectedAddon);
+        }
+
+        private void AddonList_ContextMenuOpening(object sender, System.Windows.Controls.ContextMenuEventArgs e)
+        {
+            if (UpdateMenuText == null)
+                return;
+            AddonMetaData addon = ViewModel == null ? null : ViewModel.SelectedAddon;
+            bool canUpdate = addon != null && addon.HasGithubUpdate && MeldiiSettings.Self.CheckGitHubUpdates;
+            UpdateMenuItem.IsEnabled = canUpdate;
+            UpdateMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
+            UpdateMenuText.Text = canUpdate ? addon.GithubUpdateLabel : "Update from GitHub";
         }
 
         private void Btt_CreateAddonInfo(object sender, RoutedEventArgs e)

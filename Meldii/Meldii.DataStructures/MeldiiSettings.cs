@@ -17,6 +17,7 @@ namespace Meldii.DataStructures
         public bool LaunchFirefallWithSteam = false;
         public string LaunchCommand = "";
         public string LaunchArguments = "";
+        public bool CheckGitHubUpdates = false;
 
         // Left in so settings.json written by older Meldii still loads. Nothing reads these anymore.
         public bool IsMelderProtocolEnabled = false;

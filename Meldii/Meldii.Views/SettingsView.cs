@@ -48,6 +48,7 @@ namespace Meldii.Views
         private bool _LaunchFirefallWithSteam;
         private string _LaunchCommand;
         private string _LaunchArguments;
+        private bool _CheckGitHubUpdates;
 
         public SettingsView()
         {
@@ -59,6 +60,7 @@ namespace Meldii.Views
             LaunchFirefallWithSteam = MeldiiSettings.Self.LaunchFirefallWithSteam;
             LaunchCommand = MeldiiSettings.Self.LaunchCommand ?? "";
             LaunchArguments = MeldiiSettings.Self.LaunchArguments ?? "";
+            _CheckGitHubUpdates = MeldiiSettings.Self.CheckGitHubUpdates;
         }
 
         public string FirefallInstall
@@ -147,6 +149,22 @@ namespace Meldii.Views
             }
         }
 
+        public bool CheckGitHubUpdates
+        {
+            get { return _CheckGitHubUpdates; }
+            set
+            {
+                if (_CheckGitHubUpdates == value)
+                    return;
+                _CheckGitHubUpdates = value;
+                NotifyPropertyChanged("CheckGitHubUpdates");
+                MeldiiSettings.Self.CheckGitHubUpdates = value;
+                MeldiiSettings.Self.Save();
+                if (!value && AddonManager.Self != null)
+                    AddonManager.Self.ClearGithubUpdateMarkers();
+            }
+        }
+
         public void SaveSettings()
         {
             bool hasAddonLibFolderChanged = MeldiiSettings.Self.AddonLibaryPath != _AddonLibaryPath;
@@ -165,6 +183,7 @@ namespace Meldii.Views
             LaunchArguments = launchArgs;
             MeldiiSettings.Self.LaunchCommand = program;
             MeldiiSettings.Self.LaunchArguments = launchArgs;
+            MeldiiSettings.Self.CheckGitHubUpdates = _CheckGitHubUpdates;
             MeldiiSettings.Self.Save();
 
             if (hasAddonLibFolderChanged && AddonManager.Self != null)
