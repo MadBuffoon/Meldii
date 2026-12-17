@@ -18,7 +18,7 @@
                     <TextBlock TextWrapping="Wrap" Margin="10"
                                Text="Meldii is an offline addon manager for Firefall. It is a revival of the original Meldii by Arkii, which was itself a replacement for Melder by RadthorDax." />
                     <TextBlock TextWrapping="Wrap" Margin="10,0"
-                               Text="This version does not connect to the internet. Addons are zip files you already have on your PC." />
+                               Text="GitHub update checks are on by default. Turn them off in Settings to stay fully offline. Nothing is downloaded unless you ask. Addons are zip files you already have on your PC." />
                     <TextBlock TextWrapping="Wrap" Margin="10"
                                Text="Big thanks to Jotaro and Varixai for all their help in tracking down bugs!" />
                     <TextBlock TextWrapping="Wrap" Margin="10"

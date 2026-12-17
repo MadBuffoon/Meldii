@@ -74,7 +74,7 @@
                               ToolTip="Ignores the launch command and starts steam://run/227700."/>
 
                     <CheckBox Content="Check GitHub for updates (uses internet)" IsChecked="{Binding CheckGitHubUpdates}" VerticalAlignment="Top" Margin="0,5,5,0"
-                              ToolTip="Off by default. When this is on, Meldii asks GitHub if a newer Meldii or addon release exists. A new Meldii is downloaded only after you choose Update."/>
+                              ToolTip="On by default. Uncheck this to keep Meldii fully offline. When it is on, Meldii asks GitHub if a newer Meldii or addon release exists. Nothing is downloaded until you choose Update."/>
 
                     <Button Content="Save Settings" Width="auto" VerticalAlignment="Top" Margin="0,10,0,0" Click="Btt_SaveSettings"/>
                 </StackPanel>
