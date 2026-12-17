@@ -141,6 +141,15 @@ namespace Meldii.Views
             }
         }
 
+        /// <summary>
+        /// Updates the checkbox without installing or uninstalling files.
+        /// </summary>
+        public void SetEnabledState(bool enabled)
+        {
+            _IsEnabled = enabled;
+            Update("IsEnabled");
+        }
+
         public bool IsNotSuported
         {
             get { return _IsNotSuported; }

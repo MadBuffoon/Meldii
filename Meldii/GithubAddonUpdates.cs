@@ -204,31 +204,84 @@ namespace Meldii
                 Action swap = delegate
                 {
                     bool wasInstalled = addon.IsEnabled;
-                    if (wasInstalled && !AddonProviders.AddonManager.Self.UninstallAddon(addon))
+                    string oldZip = addon.ZipName ?? "";
+                    bool sameFile = SamePath(oldZip, dest);
+
+                    if (wasInstalled)
+                    {
+                        if (!AddonProviders.AddonManager.Self.UninstallAddon(addon))
+                        {
+                            TryDelete(temp);
+                            finish = "Could not uninstall the old " + addon.Name + ". The download was discarded.";
+                            return;
+                        }
+                        addon.SetEnabledState(false);
+                    }
+
+                    bool removed = false;
+                    AddonProviders.AddonManager.Self.WithoutWatcher(delegate
+                    {
+                        if (!DeleteZipAndConfirm(oldZip) || (!sameFile && !DeleteZipAndConfirm(dest)))
+                        {
+                            finish = addon.Name + ": could not remove the old zip from the library. It may be open in another program. The download was discarded.";
+                            return;
+                        }
+
+                        RemoveListedZip(view, oldZip);
+                        if (!sameFile)
+                            RemoveListedZip(view, dest);
+                        if (view.LocalAddons != null && view.LocalAddons.Contains(addon))
+                            view.LocalAddons.Remove(addon);
+                        removed = true;
+                    });
+
+                    if (!removed)
                     {
                         TryDelete(temp);
-                        finish = "Could not uninstall the old " + addon.Name + ". The download was discarded.";
+                        if (string.IsNullOrEmpty(finish))
+                            finish = addon.Name + ": could not remove the old zip from the library. The download was discarded.";
                         return;
                     }
 
-                    AddonProviders.AddonManager.Self.WithoutWatcher(delegate
+                    try
                     {
                         if (File.Exists(dest))
                             File.Delete(dest);
                         File.Move(temp, dest);
-                        if (!string.IsNullOrEmpty(addon.ZipName)
-                            && !string.Equals(Path.GetFullPath(addon.ZipName), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase)
-                            && File.Exists(addon.ZipName))
-                        {
-                            File.Delete(addon.ZipName);
-                        }
-                    });
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine(ex);
+                        TryDelete(temp);
+                        finish = addon.Name + ": could not save the new zip into the library. The download was discarded.";
+                        return;
+                    }
 
                     AddonProviders.AddonManager.Self.ReloadZip(dest);
-                    AddonMetaData installed = view.LocalAddons.FirstOrDefault(x =>
-                        string.Equals(x.ZipName, dest, StringComparison.OrdinalIgnoreCase));
-                    if (wasInstalled && installed != null)
-                        installed.IsEnabled = true;
+                    AddonMetaData updated = view.LocalAddons == null
+                        ? null
+                        : view.LocalAddons.FirstOrDefault(x => x != null && SamePath(x.ZipName, dest));
+                    if (updated == null)
+                    {
+                        finish = addon.Name + ": the new zip is in the library, but Meldii could not load it.";
+                        return;
+                    }
+
+                    if (wasInstalled)
+                    {
+                        if (!AddonProviders.AddonManager.Self.InstallAddon(updated))
+                        {
+                            updated.SetEnabledState(false);
+                            finish = addon.Name + ": the new version is in the library, but installing it failed.";
+                            return;
+                        }
+                        updated.SetEnabledState(true);
+                    }
+                    else
+                    {
+                        updated.SetEnabledState(false);
+                    }
+
                     finish = "Updated " + addon.Name + " to " + addon.AvailableVersion + ". The old zip was removed from the library.";
                     ok = true;
                 };
@@ -237,7 +290,8 @@ namespace Meldii
                     App.Current.Dispatcher.Invoke(swap);
                 else
                     swap();
-                Status(view, finish);
+                if (!string.IsNullOrEmpty(finish))
+                    Status(view, finish);
                 return ok;
             }
             catch (Exception ex)
@@ -814,6 +868,65 @@ namespace Meldii
                 App.Current.Dispatcher.Invoke(apply);
             else
                 apply();
+        }
+
+        private static bool SamePath(string left, string right)
+        {
+            if (string.IsNullOrEmpty(left) || string.IsNullOrEmpty(right))
+                return false;
+            try
+            {
+                return string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private static void RemoveListedZip(MainViewModel view, string path)
+        {
+            if (view == null || view.LocalAddons == null || string.IsNullOrEmpty(path))
+                return;
+            AddonMetaData[] matches = view.LocalAddons.Where(x => x != null && SamePath(x.ZipName, path)).ToArray();
+            foreach (AddonMetaData item in matches)
+                view.LocalAddons.Remove(item);
+        }
+
+        private static bool DeleteZipAndConfirm(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return true;
+
+            DateTime until = DateTime.UtcNow.AddSeconds(2);
+            while (true)
+            {
+                try
+                {
+                    if (!File.Exists(path))
+                        return true;
+                    File.Delete(path);
+                    if (!File.Exists(path))
+                        return true;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine("Waiting to delete " + path + ": " + ex.Message);
+                }
+
+                if (DateTime.UtcNow >= until)
+                {
+                    try
+                    {
+                        return !File.Exists(path);
+                    }
+                    catch (Exception)
+                    {
+                        return false;
+                    }
+                }
+                System.Threading.Thread.Sleep(100);
+            }
         }
 
         private static void TryDelete(string path)
