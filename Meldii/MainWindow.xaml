@@ -109,7 +109,7 @@
                     <DockPanel Grid.Column="2" Margin="0,0,16,0" LastChildFill="True" HorizontalAlignment="Left"
                                Style="{StaticResource HeaderLink}" MouseDown="Btt_CheckGitHubUpdates"
                                IsEnabled="{Binding SettingsView.CheckGitHubUpdates}"
-                               ToolTip="Ask GitHub if a newer Meldii or addon release exists. This stays off until Check GitHub for updates is turned on.">
+                               ToolTip="Ask GitHub if a newer Meldii or addon release exists. Turn off Check GitHub for updates in Settings to stay fully offline.">
                         <Rectangle DockPanel.Dock="Left" VerticalAlignment="Center" Width="12" Height="12" Margin="0,0,4,0">
                             <Rectangle.Fill>
                                 <VisualBrush Visual="{StaticResource appbar_clock}"/>
