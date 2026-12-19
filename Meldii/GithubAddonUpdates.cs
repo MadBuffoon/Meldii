@@ -537,7 +537,7 @@ namespace Meldii
                 }
 
                 _selfUpdated = true;
-                Status(view, "Meldii updated to v" + offer.RemoteVersion + ". Restart to use it.");
+                Status(view, "Meldii updated to v" + offer.RemoteVersion + ". Restarting...");
                 return true;
             }
             catch (Exception ex)
@@ -568,7 +568,8 @@ namespace Meldii
                 string dir = Path.GetDirectoryName(exe);
                 if (string.IsNullOrEmpty(dir))
                     return;
-                TryDelete(Path.Combine(dir, "Meldii.old.exe"));
+                // The previous instance may still be exiting, and Windows keeps Meldii.old.exe locked until it does.
+                TryDeleteWithRetry(Path.Combine(dir, "Meldii.old.exe"), 20, 150);
                 TryDelete(Path.Combine(dir, "Meldii.update.tmp"));
             }
             catch (Exception ex)
@@ -926,6 +927,27 @@ namespace Meldii
                     }
                 }
                 System.Threading.Thread.Sleep(100);
+            }
+        }
+
+        private static void TryDeleteWithRetry(string path, int attempts, int delayMs)
+        {
+            for (int i = 0; i < attempts; i++)
+            {
+                try
+                {
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                        return;
+                    File.Delete(path);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine("Meldii cleanup: " + ex.Message);
+                    if (i == attempts - 1)
+                        return;
+                    System.Threading.Thread.Sleep(delayMs);
+                }
             }
         }
 
