@@ -49,6 +49,7 @@ namespace Meldii.Views
         private string _LaunchCommand;
         private string _LaunchArguments;
         private bool _CheckGitHubUpdates;
+        private bool _AutoCloseUpdateReview;
 
         public SettingsView()
         {
@@ -61,6 +62,7 @@ namespace Meldii.Views
             LaunchCommand = MeldiiSettings.Self.LaunchCommand ?? "";
             LaunchArguments = MeldiiSettings.Self.LaunchArguments ?? "";
             _CheckGitHubUpdates = MeldiiSettings.Self.CheckGitHubUpdates;
+            _AutoCloseUpdateReview = MeldiiSettings.Self.AutoCloseUpdateReview;
         }
 
         public string FirefallInstall
@@ -165,6 +167,18 @@ namespace Meldii.Views
             }
         }
 
+        public bool AutoCloseUpdateReview
+        {
+            get { return _AutoCloseUpdateReview; }
+            set
+            {
+                if (_AutoCloseUpdateReview == value)
+                    return;
+                _AutoCloseUpdateReview = value;
+                NotifyPropertyChanged("AutoCloseUpdateReview");
+            }
+        }
+
         public void SaveSettings()
         {
             bool hasAddonLibFolderChanged = MeldiiSettings.Self.AddonLibaryPath != _AddonLibaryPath;
@@ -184,6 +198,7 @@ namespace Meldii.Views
             MeldiiSettings.Self.LaunchCommand = program;
             MeldiiSettings.Self.LaunchArguments = launchArgs;
             MeldiiSettings.Self.CheckGitHubUpdates = _CheckGitHubUpdates;
+            MeldiiSettings.Self.AutoCloseUpdateReview = _AutoCloseUpdateReview;
             MeldiiSettings.Self.Save();
 
             if (hasAddonLibFolderChanged && AddonManager.Self != null)

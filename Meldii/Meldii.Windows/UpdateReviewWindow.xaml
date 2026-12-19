@@ -50,7 +50,7 @@
         <TextBlock Grid.Row="2" Text="{Binding Progress}" TextWrapping="Wrap" Margin="0,8,0,8"/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="UpdateButton" Content="Update Selected" Margin="0,0,8,0" Padding="10,4" Click="UpdateSelected_Click"/>
-            <Button Content="Cancel" Padding="10,4" IsCancel="True" Click="Cancel_Click"/>
+            <Button x:Name="CancelButton" Content="Cancel" Padding="10,4" IsCancel="True" Click="Cancel_Click"/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>

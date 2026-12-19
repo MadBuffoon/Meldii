@@ -215,50 +215,51 @@
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
                         <ContextMenu>
-                            <StackPanel x:Name="OpenReleaseMenuItem" Orientation="Horizontal" MouseDown="Btt_OpenReleasePage">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Visual="{StaticResource appbar_page}" />
-                                    </Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Margin="-5 0 0 0" Text="Open release page"/>
-                            </StackPanel>
-
-                            <StackPanel x:Name="UpdateMenuItem" Orientation="Horizontal" MouseDown="Btt_UpdateAddon">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Visual="{StaticResource appbar_download}" />
-                                    </Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock x:Name="UpdateMenuText" Margin="-5 0 0 0" Text="Update from GitHub"/>
-                            </StackPanel>
-
-                            <StackPanel Orientation="Horizontal" MouseDown="Btt_EditAddonInfo">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Visual="{StaticResource appbar_edit}" />
-                                    </Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Margin="-5 0 0 0" Text="Edit Addon Info"/>
-                            </StackPanel>
-
-                            <StackPanel Orientation="Horizontal" MouseDown="AddonDeleteFromLibrary">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Visual="{StaticResource appbar_close}" />
-                                    </Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Margin="-5 0 0 0" Text="Delete from addon library"/>
-                            </StackPanel>
-
-                            <StackPanel Orientation="Horizontal" MouseDown="Btt_OpenAddonLocation">
-                                <Rectangle Height="12" Margin="-25 0 0 0" VerticalAlignment="Center" Width="12">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Visual="{StaticResource appbar_magnify}" />
-                                    </Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Margin="-5 0 0 0" Text="Open Location"/>
-                            </StackPanel>
+                            <MenuItem x:Name="OpenReleaseMenuItem" Header="Open release page" Click="OpenReleaseMenu_Click">
+                                <MenuItem.Icon>
+                                    <Rectangle Width="16" Height="16">
+                                        <Rectangle.Fill>
+                                            <VisualBrush Visual="{StaticResource appbar_page}" Stretch="Uniform" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="UpdateMenuItem" Header="Update from GitHub" Click="UpdateMenu_Click">
+                                <MenuItem.Icon>
+                                    <Rectangle Width="16" Height="16">
+                                        <Rectangle.Fill>
+                                            <VisualBrush Visual="{StaticResource appbar_download}" Stretch="Uniform" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Edit Addon Info" Click="EditAddonMenu_Click">
+                                <MenuItem.Icon>
+                                    <Rectangle Width="16" Height="16">
+                                        <Rectangle.Fill>
+                                            <VisualBrush Visual="{StaticResource appbar_edit}" Stretch="Uniform" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Delete from addon library" Click="DeleteAddonMenu_Click">
+                                <MenuItem.Icon>
+                                    <Rectangle Width="16" Height="16">
+                                        <Rectangle.Fill>
+                                            <VisualBrush Visual="{StaticResource appbar_close}" Stretch="Uniform" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Open Location" Click="OpenLocationMenu_Click">
+                                <MenuItem.Icon>
+                                    <Rectangle Width="16" Height="16">
+                                        <Rectangle.Fill>
+                                            <VisualBrush Visual="{StaticResource appbar_magnify}" Stretch="Uniform" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </MenuItem.Icon>
+                            </MenuItem>
                         </ContextMenu>
                     </ListBox.ContextMenu>
                 </ListBox>

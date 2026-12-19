@@ -550,13 +550,50 @@ namespace Meldii
                 UpdateMenuItem.IsEnabled = canUpdate;
                 UpdateMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
             }
-            if (UpdateMenuText != null)
-                UpdateMenuText.Text = canUpdate ? addon.GithubUpdateLabel : "Update from GitHub";
+            if (UpdateMenuItem != null)
+                UpdateMenuItem.Header = canUpdate ? addon.GithubUpdateLabel : "Update from GitHub";
             if (OpenReleaseMenuItem != null)
             {
                 OpenReleaseMenuItem.IsEnabled = canUpdate;
                 OpenReleaseMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
             }
+        }
+
+        private void OpenReleaseMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel == null || ViewModel.SelectedAddon == null)
+                return;
+            GithubAddonUpdates.OpenReleasePage(ViewModel.SelectedAddon);
+        }
+
+        private async void UpdateMenu_Click(object sender, RoutedEventArgs e)
+        {
+            await UpdateSelectedAddonAsync();
+        }
+
+        private void EditAddonMenu_Click(object sender, RoutedEventArgs e)
+        {
+            Btt_EditAddonInfo(sender, null);
+        }
+
+        private void DeleteAddonMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel != null)
+                ViewModel.AddonDeleteFromLibrary();
+        }
+
+        private void OpenLocationMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel != null)
+                ViewModel.OpenAddonLocation();
+        }
+
+        private async Task UpdateSelectedAddonAsync()
+        {
+            AddonMetaData addon = ViewModel == null ? null : ViewModel.SelectedAddon;
+            if (ViewModel == null || addon == null || !addon.HasGithubUpdate)
+                return;
+            await GithubAddonUpdates.UpdateAddonAsync(ViewModel, addon);
         }
 
         private void Btt_CreateAddonInfo(object sender, RoutedEventArgs e)
