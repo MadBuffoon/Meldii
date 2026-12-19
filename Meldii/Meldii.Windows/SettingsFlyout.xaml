@@ -70,11 +70,17 @@
 
                     <CheckBox Content="Close Meldii on Firefall Launch" IsChecked="{Binding CloseMeldiiOnFirefallLaunch}" VerticalAlignment="Top" Margin="0,5,5,0"/>
 
+                    <CheckBox Content="Close existing launcher before launching" IsChecked="{Binding CloseExistingLauncherOnLaunch}" VerticalAlignment="Top" Margin="0,5,5,0"
+                              ToolTip="When checked, Launch Firefall checks if the Firefall/ARES-35 launcher is already open and closes it before starting a new one."/>
+
                     <CheckBox Content="Launch Firefall with Steam" IsChecked="{Binding LaunchFirefallWithSteam}" VerticalAlignment="Top" Margin="0,5,5,0"
                               ToolTip="Ignores the launch command and starts steam://run/227700."/>
 
                     <CheckBox Content="Check GitHub for updates (uses internet)" IsChecked="{Binding CheckGitHubUpdates}" VerticalAlignment="Top" Margin="0,5,5,0"
                               ToolTip="On by default. Uncheck this to keep Meldii fully offline. When it is on, Meldii asks GitHub if a newer Meldii or addon release exists. Nothing is downloaded until you choose Update."/>
+
+                    <CheckBox Content="Auto-close Review Updates after updating" IsChecked="{Binding AutoCloseUpdateReview}" VerticalAlignment="Top" Margin="0,5,5,0"
+                              ToolTip="When checked, the Review Updates window closes 3 seconds after all updates succeed."/>
 
                     <Button Content="Save Settings" Width="auto" VerticalAlignment="Top" Margin="0,10,0,0" Click="Btt_SaveSettings"/>
                 </StackPanel>

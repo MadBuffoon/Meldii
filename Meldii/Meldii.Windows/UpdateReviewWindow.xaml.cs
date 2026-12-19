@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MahApps.Metro.Controls;
+using Meldii.DataStructures;
 using Meldii.Views;
 
 namespace Meldii.Windows
@@ -63,6 +64,7 @@ namespace Meldii.Windows
 
             _busy = true;
             _stop = false;
+            CancelButton.Content = "Cancel";
             UpdateButton.IsEnabled = false;
             foreach (UpdateRow row in Rows)
                 row.CanChange = false;
@@ -93,7 +95,14 @@ namespace Meldii.Windows
             {
                 if (_view != null)
                     _view.StatusMessage = "All updates done.";
-                StartCloseCountdown();
+                if (MeldiiSettings.Self != null && MeldiiSettings.Self.AutoCloseUpdateReview)
+                {
+                    StartCloseCountdown();
+                    return;
+                }
+
+                SetProgress("All updates done.");
+                CancelButton.Content = "Close";
                 return;
             }
 
@@ -105,6 +114,7 @@ namespace Meldii.Windows
             else
                 summary += ".";
             SetProgress(summary);
+            CancelButton.Content = "Close";
             if (_view != null)
                 _view.StatusMessage = summary;
         }
