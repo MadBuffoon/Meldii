@@ -19,6 +19,7 @@ namespace Meldii.DataStructures
         public string LaunchArguments = "";
         public bool CheckGitHubUpdates = true;
         public bool AutoCloseUpdateReview = false;
+        public bool CloseExistingLauncherOnLaunch = false;
 
         // Left in so settings.json written by older Meldii still loads. Nothing reads these anymore.
         public bool IsMelderProtocolEnabled = false;

@@ -80,6 +80,8 @@ namespace Meldii
 
             try
             {
+                if (MeldiiSettings.Self.CloseExistingLauncherOnLaunch)
+                    LauncherCloser.CloseExisting(program, arguments);
                 Process child = StartLaunchCommand(program, arguments, install);
                 if (MeldiiSettings.Self.CloseMeldiiOnFirefallLaunch)
                 {

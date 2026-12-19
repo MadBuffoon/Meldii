@@ -70,6 +70,9 @@
 
                     <CheckBox Content="Close Meldii on Firefall Launch" IsChecked="{Binding CloseMeldiiOnFirefallLaunch}" VerticalAlignment="Top" Margin="0,5,5,0"/>
 
+                    <CheckBox Content="Close existing launcher before launching" IsChecked="{Binding CloseExistingLauncherOnLaunch}" VerticalAlignment="Top" Margin="0,5,5,0"
+                              ToolTip="When checked, Launch Firefall checks if the Firefall/ARES-35 launcher is already open and closes it before starting a new one."/>
+
                     <CheckBox Content="Launch Firefall with Steam" IsChecked="{Binding LaunchFirefallWithSteam}" VerticalAlignment="Top" Margin="0,5,5,0"
                               ToolTip="Ignores the launch command and starts steam://run/227700."/>
 
