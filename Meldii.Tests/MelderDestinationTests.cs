@@ -21,6 +21,9 @@ namespace Meldii.Tests
         [InlineData("GUI/Components/MainUI/Addons")]
         [InlineData("/gui/components/MainUI/Addons/")]
         [InlineData("Addons Folder (Documents\\Firefall\\Addons)")]
+        [InlineData("Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons)")]
+        [InlineData("%USERPROFILE%\\Documents\\Firefall\\Addons")]
+        [InlineData("%USERPROFILE%/Documents/Firefall/Addons")]
         public void FormatDestinationForDisplay_maps_addons_folder_choices(string rawDest)
         {
             Assert.Equal(MelderInfoDocument.AddonsFolderLabel, MelderInfoDocument.FormatDestinationForDisplay(rawDest));
@@ -33,6 +36,7 @@ namespace Meldii.Tests
             Assert.Equal("gui/components/MainUI/HUD/Squad", MelderInfoDocument.FormatDestinationForDisplay("  gui/components/MainUI/HUD/Squad  "));
             Assert.Equal("gui/lib", MelderInfoDocument.FormatDestinationForDisplay("gui/lib"));
             Assert.Equal("gui/skins", MelderInfoDocument.FormatDestinationForDisplay("gui/skins"));
+            Assert.Equal("gui", MelderInfoDocument.FormatDestinationForDisplay("gui"));
         }
 
         [Theory]
@@ -41,6 +45,9 @@ namespace Meldii.Tests
         [InlineData("gui/components/MainUI/Addons")]
         [InlineData("gui\\components\\MainUI\\Addons")]
         [InlineData("Addons Folder (Documents\\Firefall\\Addons)")]
+        [InlineData("Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons)")]
+        [InlineData("%USERPROFILE%\\Documents\\Firefall\\Addons")]
+        [InlineData("%USERPROFILE%/Documents/Firefall/Addons")]
         public void NormalizeDestinationForSave_writes_legacy_addons_path(string uiText)
         {
             Assert.Equal(MelderInfoDocument.DefaultDest, MelderInfoDocument.NormalizeDestinationForSave(uiText));
@@ -55,6 +62,7 @@ namespace Meldii.Tests
             Assert.Equal("gui/skins", MelderInfoDocument.NormalizeDestinationForSave("gui/skins"));
             Assert.Equal("gui/components/MainUI/HUD/ActionBar", MelderInfoDocument.NormalizeDestinationForSave("gui/components/MainUI/HUD/ActionBar"));
             Assert.Equal("gui/components/MainUI/Panels/Inventory", MelderInfoDocument.NormalizeDestinationForSave(" gui/components/MainUI/Panels/Inventory "));
+            Assert.Equal("gui", MelderInfoDocument.NormalizeDestinationForSave("gui"));
         }
 
         [Fact]
@@ -73,6 +81,9 @@ namespace Meldii.Tests
         [InlineData("gui/components/MainUI/HUD/ActionBar", "gui/components/MainUI/HUD/ActionBar")]
         [InlineData("gui/lib", "gui/lib")]
         [InlineData("gui/skins", "gui/skins")]
+        [InlineData("gui", "gui")]
+        [InlineData("%USERPROFILE%\\Documents\\Firefall\\Addons", MelderInfoDocument.AddonsFolderLabel)]
+        [InlineData("Addons Folder (Documents\\Firefall\\Addons)", MelderInfoDocument.AddonsFolderLabel)]
         public void FindPresetDestination_matches_known_choices(string rawDest, string expectedPreset)
         {
             Assert.Equal(expectedPreset, MelderInfoDocument.FindPresetDestination(rawDest));
@@ -89,6 +100,8 @@ namespace Meldii.Tests
         public void CommonDestinations_lists_addons_folder_then_core_ui_presets()
         {
             Assert.Equal(MelderInfoDocument.AddonsFolderLabel, MelderInfoDocument.CommonDestinations[0]);
+            Assert.Equal("gui", MelderInfoDocument.CommonDestinations[1]);
+            Assert.Contains("gui", MelderInfoDocument.CommonDestinations);
             Assert.Contains("gui/components/MainUI/Panels/R5Chat", MelderInfoDocument.CommonDestinations);
             Assert.Contains("gui/components/MainUI/HUD/Squad", MelderInfoDocument.CommonDestinations);
             Assert.Contains("gui/components/MainUI/HUD/ActionBar", MelderInfoDocument.CommonDestinations);
@@ -134,9 +147,35 @@ namespace Meldii.Tests
         }
 
         [Theory]
+        [InlineData("%USERPROFILE%\\Documents\\Firefall\\Addons")]
+        [InlineData("Addons Folder (Documents\\Firefall\\Addons)")]
+        public void DescribeInstallTarget_recognizes_addons_folder_aliases(string uiText)
+        {
+            DestinationInstallPreview preview = MelderInfoDocument.DescribeInstallTarget(
+                uiText,
+                @"C:\Users\Pilot\Documents\Firefall\Addons",
+                @"C:\Firefall",
+                Blacklist);
+
+            Assert.True(preview.IsAddonsFolder);
+            Assert.False(preview.IsCoreUiMod);
+            Assert.Equal(@"C:\Users\Pilot\Documents\Firefall\Addons", preview.ResolvedFullPath);
+        }
+
+        [Fact]
+        public void AddonsFolderLabel_includes_userprofile_documents_path()
+        {
+            Assert.Equal("Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons)", MelderInfoDocument.AddonsFolderLabel);
+            Assert.True(MelderInfoDocument.IsAddonsFolderDestination("%USERPROFILE%\\Documents\\Firefall\\Addons"));
+            Assert.True(MelderInfoDocument.IsAddonsFolderDestination("Addons Folder (Documents\\Firefall\\Addons)"));
+            Assert.True(MelderInfoDocument.IsAddonsFolderDestination(MelderInfoDocument.AddonsFolderLabel));
+        }
+
+        [Theory]
         [InlineData("gui/components/MainUI/Panels/R5Chat", @"C:\Firefall\system\gui\components\MainUI\Panels\R5Chat")]
         [InlineData("gui/components/MainUI/HUD", @"C:\Firefall\system\gui\components\MainUI\HUD")]
         [InlineData("gui/components/MainUI/HUD/Squad", @"C:\Firefall\system\gui\components\MainUI\HUD\Squad")]
+        [InlineData("gui", @"C:\Firefall\system\gui")]
         [InlineData("gui/lib", @"C:\Firefall\system\gui\lib")]
         [InlineData("gui/skins", @"C:\Firefall\system\gui\skins")]
         public void DescribeInstallTarget_previews_core_ui_game_folder_paths(string uiText, string expectedPath)

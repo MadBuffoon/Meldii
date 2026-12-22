@@ -304,14 +304,14 @@ namespace Meldii.Windows
             {
                 if (string.IsNullOrWhiteSpace(DestCustomBox.Text))
                 {
-                    await this.ShowMessageAsync("Destination needed", "Please enter a custom destination. Type a game folder path such as gui/components/MainUI/Panels/Inventory, or choose Addons Folder (Documents\\Firefall\\Addons) for a normal addon.");
+                    await this.ShowMessageAsync("Destination needed", "Please enter a custom destination. Type a game folder path such as gui/components/MainUI/Panels/Inventory, or choose Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons) for a normal addon.");
                     DestCustomBox.Focus();
                     return false;
                 }
             }
             else if (string.IsNullOrWhiteSpace(GetDestinationUiText()))
             {
-                await this.ShowMessageAsync("Destination needed", "Please choose a destination. Use Addons Folder (Documents\\Firefall\\Addons) for a normal addon, pick a core UI path, or choose Custom... and type a game folder path.");
+                await this.ShowMessageAsync("Destination needed", "Please choose a destination. Use Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons) for a normal addon, pick a core UI path, or choose Custom... and type a game folder path.");
                 DestBox.Focus();
                 return false;
             }

@@ -13,12 +13,15 @@ namespace Meldii
     public class MelderInfoDocument
     {
         public const string DefaultDest = "gui/components/MainUI/Addons";
-        public const string AddonsFolderLabel = "Addons Folder (Documents\\Firefall\\Addons)";
+        public const string AddonsFolderLabel = "Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons)";
+        public const string LegacyAddonsFolderLabel = "Addons Folder (Documents\\Firefall\\Addons)";
+        public const string UserProfileAddonsPath = "%USERPROFILE%\\Documents\\Firefall\\Addons";
         public const string CustomDestinationChoice = "Custom...";
 
         public static readonly string[] CommonDestinations = new[]
         {
             AddonsFolderLabel,
+            "gui",
             "gui/components/MainUI/Panels/R5Chat",
             "gui/components/MainUI/HUD/Squad",
             "gui/components/MainUI/HUD/ActionBar",
@@ -107,11 +110,14 @@ namespace Meldii
                 return true;
 
             string trimmed = text.Trim();
-            if (string.Equals(trimmed, AddonsFolderLabel, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(trimmed, AddonsFolderLabel, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(trimmed, LegacyAddonsFolderLabel, StringComparison.OrdinalIgnoreCase))
                 return true;
 
             string normalized = trimmed.Replace('\\', '/').Trim('/');
-            return string.Equals(normalized, DefaultDest, StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(normalized, DefaultDest, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return string.Equals(normalized, UserProfileAddonsPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
         }
 
         public static DestinationInstallPreview DescribeInstallTarget(

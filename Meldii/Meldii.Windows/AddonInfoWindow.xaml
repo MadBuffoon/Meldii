@@ -45,7 +45,7 @@
                          TextChanged="FieldChanged"/>
                 <TextBlock x:Name="DestInstallPreview" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.8"
-                           Text="Choose Addons Folder (Documents\Firefall\Addons) for a normal addon, pick a core UI path such as gui/components/MainUI/Panels/R5Chat, gui/components/MainUI/HUD/Squad, or gui/lib, or choose Custom... to type another game folder path."/>
+                           Text="Choose Addons Folder (%USERPROFILE%\Documents\Firefall\Addons) for a normal addon, pick gui or a core UI path such as gui/components/MainUI/Panels/R5Chat, gui/components/MainUI/HUD/Squad, or gui/lib, or choose Custom... to type another game folder path."/>
 
                 <Label Content="Description" Padding="0,8,0,0"/>
                 <TextBox x:Name="DescBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" VerticalScrollBarVisibility="Auto"
