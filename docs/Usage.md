@@ -27,6 +27,8 @@ Destination presets are grouped as:
 
 The live **Installs to:** preview shows the exact target folder as you pick or type, and flags blocked paths (`\bin\`, `\gui\UISets\`, `\gui\components\LoginUI\`).
 
+![Manifest Editor Destination dropdown](../Media/manifest-destinations.png)
+
 New info files use `TITLE`, `AUTHOR`, `VERSION`, `PATCH`, `URL`, `DESTINATION`, and `DESCRIPTION`. Older files that say `COMPATIBLE`, `DEST`, or `DESC` still load, and editing one keeps those names plus any extra lines such as `PROVIDERTYPE=git` or `UPDATEURL`. `PROVIDERTYPE` is ignored. `UPDATEURL` is only used for the optional GitHub addon update check. A zip with no info guesses the title from its single top folder (or the zip name) and `gui/components/MainUI/Addons`, or `gui/lib` when the files are named `lib_*.lua`.
 
 ## Finding and launching Firefall

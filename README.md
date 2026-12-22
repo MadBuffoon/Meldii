@@ -14,6 +14,8 @@ Get the latest build from [Releases](https://github.com/MadBuffoon/Meldii/releas
 - Organized Core UI presets grouped by folder (`gui`, `gui/lib`, `gui/skins`, `MainUI`, `HUD`, and `Panels`), plus a **Custom...** option for any other path.
 - Live **"Installs to:"** preview showing the exact target folder as you pick or type, with warnings for blocked paths.
 
+![Manifest Editor Destination dropdown](Media/manifest-destinations.png)
+
 See the [v2.0.6 release](https://github.com/MadBuffoon/Meldii/releases/tag/v2.0.6).
 
 ## Quick Start
