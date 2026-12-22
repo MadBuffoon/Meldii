@@ -4,7 +4,7 @@
         xmlns:Controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
         x:Class="Meldii.Windows.AddonInfoWindow"
         Title="Addon Info"
-        Width="560" Height="680" MinWidth="480" MinHeight="480"
+        Width="560" Height="740" MinWidth="480" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         GlowBrush="{DynamicResource MahApps.Brushes.Accent}"
@@ -39,9 +39,13 @@
                 <TextBox x:Name="UrlBox" ToolTip="Optional page for the addon. Meldii stores this text and does not open it." TextChanged="FieldChanged"/>
 
                 <Label Content="Destination" Padding="0,8,0,0"/>
-                <ComboBox x:Name="DestBox" IsEditable="True" ToolTip="Folder the files install into. Required. A trailing slash is fine. New files save this as DESTINATION. An older file that says DEST keeps that name." SelectionChanged="FieldChanged"/>
+                <ComboBox x:Name="DestBox" IsEditable="False" ToolTip="Where the files install. Required. Choose Addons Folder for a normal addon, a core UI path, or Custom... to type another game folder path. New files save this as DESTINATION. An older file that says DEST keeps that name." SelectionChanged="DestBox_SelectionChanged"/>
+                <TextBox x:Name="DestCustomBox" Margin="0,4,0,0" Visibility="Collapsed"
+                         ToolTip="Any subpath under the Firefall system folder, such as gui/components/MainUI/Panels/Inventory."
+                         TextChanged="FieldChanged"/>
+                <TextBlock x:Name="DestInstallPreview" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.8"
-                           Text="Most addons use gui/components/MainUI/Addons. lib_*.lua files usually use gui/lib."/>
+                           Text="Choose Addons Folder (Documents\Firefall\Addons) for a normal addon, pick a core UI path such as gui/components/MainUI/Panels/R5Chat, gui/components/MainUI/HUD/Squad, or gui/lib, or choose Custom... to type another game folder path."/>
 
                 <Label Content="Description" Padding="0,8,0,0"/>
                 <TextBox x:Name="DescBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" VerticalScrollBarVisibility="Auto"
