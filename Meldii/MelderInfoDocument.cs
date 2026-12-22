@@ -13,15 +13,25 @@ namespace Meldii
     public class MelderInfoDocument
     {
         public const string DefaultDest = "gui/components/MainUI/Addons";
+        public const string AddonsFolderLabel = "Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons)";
+        public const string LegacyAddonsFolderLabel = "Addons Folder (Documents\\Firefall\\Addons)";
+        public const string UserProfileAddonsPath = "%USERPROFILE%\\Documents\\Firefall\\Addons";
+        public const string CustomDestinationChoice = "Custom...";
 
         public static readonly string[] CommonDestinations = new[]
         {
-            "gui/components/MainUI/Addons",
+            AddonsFolderLabel,
+            "gui",
             "gui/lib",
+            "gui/skins",
             "gui/components/MainUI",
             "gui/components/MainUI/HUD",
+            "gui/components/MainUI/HUD/ActionBar",
             "gui/components/MainUI/HUD/Reticle",
-            "gui/components/MainUI/Panels/Market"
+            "gui/components/MainUI/HUD/Squad",
+            "gui/components/MainUI/Panels",
+            "gui/components/MainUI/Panels/Market",
+            "gui/components/MainUI/Panels/R5Chat"
         };
 
         public string Title = "";
@@ -51,6 +61,145 @@ namespace Meldii
         public static MelderInfoDocument Blank()
         {
             return new MelderInfoDocument();
+        }
+
+        /// <summary>
+        /// Maps a stored destination to the Manifest Editor label.
+        /// Blank and the legacy Melder path gui/components/MainUI/Addons become AddonsFolderLabel.
+        /// </summary>
+        public static string FormatDestinationForDisplay(string rawDest)
+        {
+            if (IsAddonsFolderDestination(rawDest))
+                return AddonsFolderLabel;
+            return (rawDest ?? "").Trim();
+        }
+
+        /// <summary>
+        /// Maps editor text back to the value written in melder_info.ini.
+        /// The Addons Folder choice stays gui/components/MainUI/Addons for Melder compatibility.
+        /// </summary>
+        public static string NormalizeDestinationForSave(string uiText)
+        {
+            if (IsAddonsFolderDestination(uiText))
+                return DefaultDest;
+
+            string text = (uiText ?? "").Trim().Replace('\\', '/');
+            return text.Trim('/');
+        }
+
+        /// <summary>
+        /// Returns the matching CommonDestinations entry, or null when the destination is custom.
+        /// </summary>
+        public static string FindPresetDestination(string rawDest)
+        {
+            if (IsAddonsFolderDestination(rawDest))
+                return AddonsFolderLabel;
+
+            string display = FormatDestinationForDisplay(rawDest);
+            foreach (string preset in CommonDestinations)
+            {
+                if (DestinationsMatch(display, preset) || DestinationsMatch(rawDest, preset))
+                    return preset;
+            }
+            return null;
+        }
+
+        public static bool IsAddonsFolderDestination(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return true;
+
+            string trimmed = text.Trim();
+            if (string.Equals(trimmed, AddonsFolderLabel, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(trimmed, LegacyAddonsFolderLabel, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            string normalized = trimmed.Replace('\\', '/').Trim('/');
+            if (string.Equals(normalized, DefaultDest, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return string.Equals(normalized, UserProfileAddonsPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static DestinationInstallPreview DescribeInstallTarget(
+            string uiText,
+            string addonsFolder,
+            string firefallInstallPath,
+            IEnumerable<string> blacklistedPaths)
+        {
+            var preview = new DestinationInstallPreview();
+            bool addonsFolderChoice = IsAddonsFolderDestination(uiText);
+            string saveDest = NormalizeDestinationForSave(uiText);
+
+            preview.IsAddonsFolder = addonsFolderChoice;
+            preview.IsCoreUiMod = !addonsFolderChoice;
+
+            if (addonsFolderChoice)
+            {
+                preview.ResolvedFullPath = addonsFolder ?? "";
+                preview.Summary = "Installs to: " + preview.ResolvedFullPath
+                    + "  (Addons Folder — writes gui/components/MainUI/Addons in melder_info.ini)";
+            }
+            else
+            {
+                string gameRoot = string.IsNullOrWhiteSpace(firefallInstallPath)
+                    ? "<Firefall folder>"
+                    : firefallInstallPath.Trim().TrimEnd('\\', '/');
+                string relative = (saveDest ?? "").Replace('/', '\\');
+                preview.ResolvedFullPath = string.IsNullOrEmpty(relative)
+                    ? gameRoot + "\\system"
+                    : gameRoot + "\\system\\" + relative;
+                preview.Summary = "Installs to: " + preview.ResolvedFullPath
+                    + "  (Core UI / Game Folder Mod)";
+            }
+
+            preview.IsBlacklisted = HitsBlacklistedPath(saveDest, preview.ResolvedFullPath, blacklistedPaths);
+            if (preview.IsBlacklisted)
+            {
+                preview.Summary = "Blocked path: Meldii does not allow installing into \\bin\\, \\gui\\UISets\\, or \\gui\\components\\LoginUI\\.";
+            }
+
+            return preview;
+        }
+
+        private static bool DestinationsMatch(string left, string right)
+        {
+            if (IsAddonsFolderDestination(left) || IsAddonsFolderDestination(right))
+                return IsAddonsFolderDestination(left) && IsAddonsFolderDestination(right);
+
+            string a = (left ?? "").Trim().Replace('\\', '/').Trim('/');
+            string b = (right ?? "").Trim().Replace('\\', '/').Trim('/');
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool HitsBlacklistedPath(string saveDest, string resolvedFullPath, IEnumerable<string> blacklistedPaths)
+        {
+            if (blacklistedPaths == null)
+                return false;
+
+            string destCheck = SlashPadded(saveDest);
+            string resolvedCheck = SlashPadded(resolvedFullPath);
+
+            foreach (string blocked in blacklistedPaths)
+            {
+                if (string.IsNullOrWhiteSpace(blocked))
+                    continue;
+
+                string needle = SlashPadded(blocked);
+                if (needle == "\\")
+                    continue;
+                if (destCheck.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+                if (resolvedCheck.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static string SlashPadded(string path)
+        {
+            string normalized = (path ?? "").Replace('/', '\\').Trim('\\');
+            return "\\" + normalized + "\\";
         }
 
         public static ZipIniState Inspect(string zipPath)
@@ -428,5 +577,17 @@ namespace Meldii
         Present,
         Missing,
         Unreadable
+    }
+
+    /// <summary>
+    /// Where a Manifest Editor destination will install, and whether Meldii blocks that path.
+    /// </summary>
+    public class DestinationInstallPreview
+    {
+        public string ResolvedFullPath = "";
+        public bool IsAddonsFolder;
+        public bool IsCoreUiMod;
+        public bool IsBlacklisted;
+        public string Summary = "";
     }
 }

@@ -6,6 +6,12 @@ You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to b
 dotnet build -c Release
 ```
 
+Destination helper tests:
+
+```
+dotnet test Meldii.Tests\Meldii.Tests.csproj -c Release
+```
+
 Both publish commands write exactly one file, `Meldii.exe`. No `.pdb` is written next to it.
 
 Framework-dependent (smaller exe, not trimmed, still needs the .NET 8 Desktop Runtime):

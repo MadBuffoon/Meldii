@@ -22,7 +22,7 @@ namespace Meldii.Windows
             InitializeComponent();
             foreach (string dest in MelderInfoDocument.CommonDestinations)
                 DestBox.Items.Add(dest);
-            DestBox.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler(FieldChanged));
+            DestBox.Items.Add(MelderInfoDocument.CustomDestinationChoice);
             LoadBlank();
         }
 
@@ -66,7 +66,7 @@ namespace Meldii.Windows
             VersionBox.Text = string.IsNullOrWhiteSpace(doc.Version) ? "1.0" : doc.Version;
             CompatibleBox.Text = doc.Compatible ?? "";
             UrlBox.Text = doc.Url ?? "";
-            DestBox.Text = string.IsNullOrWhiteSpace(doc.Dest) ? MelderInfoDocument.DefaultDest : doc.Dest;
+            ApplyDestination(doc.Dest);
             DescBox.Text = doc.Description ?? "";
             SourceBox.Text = doc.Source ?? "";
             UpdateUrlBox.Text = doc.UpdateUrl ?? "";
@@ -85,7 +85,10 @@ namespace Meldii.Windows
             doc.Version = string.IsNullOrWhiteSpace(VersionBox.Text) ? "1.0" : VersionBox.Text;
             doc.Compatible = CompatibleBox.Text;
             doc.Url = UrlBox.Text;
-            doc.Dest = DestBox.Text;
+            if (IsCustomDestinationSelected() && string.IsNullOrWhiteSpace(DestCustomBox.Text))
+                doc.Dest = "";
+            else
+                doc.Dest = MelderInfoDocument.NormalizeDestinationForSave(GetDestinationUiText());
             doc.Description = DescBox.Text;
             doc.Source = SourceBox.Text;
             doc.UpdateUrl = UpdateUrlBox.Text;
@@ -109,6 +112,7 @@ namespace Meldii.Windows
             if (_loading)
                 return;
             PreviewBox.Text = Collect().ToIniText();
+            RefreshDestinationPreview();
         }
 
         private void FieldChanged(object sender, RoutedEventArgs e)
@@ -116,6 +120,76 @@ namespace Meldii.Windows
             if (_loading)
                 return;
             RefreshPreview();
+        }
+
+        private void DestBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateCustomDestinationVisibility();
+            if (_loading)
+                return;
+            RefreshPreview();
+        }
+
+        private void ApplyDestination(string rawDest)
+        {
+            string preset = MelderInfoDocument.FindPresetDestination(rawDest);
+            if (preset != null)
+            {
+                DestBox.SelectedItem = preset;
+                DestCustomBox.Text = "";
+            }
+            else
+            {
+                DestBox.SelectedItem = MelderInfoDocument.CustomDestinationChoice;
+                DestCustomBox.Text = MelderInfoDocument.FormatDestinationForDisplay(rawDest);
+            }
+            UpdateCustomDestinationVisibility();
+        }
+
+        private void UpdateCustomDestinationVisibility()
+        {
+            bool custom = IsCustomDestinationSelected();
+            DestCustomBox.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private bool IsCustomDestinationSelected()
+        {
+            string selected = DestBox.SelectedItem as string;
+            return string.Equals(selected, MelderInfoDocument.CustomDestinationChoice, StringComparison.Ordinal);
+        }
+
+        private string GetDestinationUiText()
+        {
+            if (IsCustomDestinationSelected())
+                return DestCustomBox.Text ?? "";
+            return DestBox.SelectedItem as string ?? "";
+        }
+
+        private void RefreshDestinationPreview()
+        {
+            if (DestInstallPreview == null)
+                return;
+
+            if (IsCustomDestinationSelected() && string.IsNullOrWhiteSpace(DestCustomBox.Text))
+            {
+                DestInstallPreview.Text = "Installs to: enter a custom game folder path.";
+                return;
+            }
+
+            string addonsFolder = Statics.AddonsFolder;
+            if (string.IsNullOrWhiteSpace(addonsFolder))
+                addonsFolder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Firefall", "Addons");
+
+            string firefallPath = "";
+            if (Meldii.DataStructures.MeldiiSettings.Self != null)
+                firefallPath = Meldii.DataStructures.MeldiiSettings.Self.FirefallInstallPath ?? "";
+
+            DestinationInstallPreview preview = MelderInfoDocument.DescribeInstallTarget(
+                GetDestinationUiText(),
+                addonsFolder,
+                firefallPath,
+                Statics.BlackListedPaths);
+            DestInstallPreview.Text = preview.Summary;
         }
 
         private async void SaveLibrary_Click(object sender, RoutedEventArgs e)
@@ -226,9 +300,18 @@ namespace Meldii.Windows
                 TitleBox.Focus();
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(DestBox.Text))
+            if (IsCustomDestinationSelected())
             {
-                await this.ShowMessageAsync("Destination needed", "Please enter a destination. For a normal addon, use gui/components/MainUI/Addons. That installs under Documents\\Firefall\\Addons.");
+                if (string.IsNullOrWhiteSpace(DestCustomBox.Text))
+                {
+                    await this.ShowMessageAsync("Destination needed", "Please enter a custom destination. Type a game folder path such as gui/components/MainUI/Panels/Inventory, or choose Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons) for a normal addon.");
+                    DestCustomBox.Focus();
+                    return false;
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(GetDestinationUiText()))
+            {
+                await this.ShowMessageAsync("Destination needed", "Please choose a destination. Use Addons Folder (%USERPROFILE%\\Documents\\Firefall\\Addons) for a normal addon, pick a core UI path, or choose Custom... and type a game folder path.");
                 DestBox.Focus();
                 return false;
             }
