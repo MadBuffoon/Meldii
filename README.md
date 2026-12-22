@@ -8,6 +8,14 @@ Meldii is an offline-capable addon manager for Firefall. It is a .NET 8 revival 
 
 Get the latest build from [Releases](https://github.com/MadBuffoon/Meldii/releases). `Meldii.exe` needs the .NET 8 Desktop Runtime. `Meldii-selfcontained.exe` is a standalone copy and does not need a separate runtime install.
 
+## What's New in v2.0.6
+
+- Clearer Manifest Editor destinations: replaced the confusing `gui/components/MainUI/Addons` dropdown label with **Addons Folder (`%USERPROFILE%\Documents\Firefall\Addons`)** (still saves `gui/components/MainUI/Addons` in `melder_info.ini` for Melder compatibility).
+- Organized Core UI presets grouped by folder (`gui`, `gui/lib`, `gui/skins`, `MainUI`, `HUD`, and `Panels`), plus a **Custom...** option for any other path.
+- Live **"Installs to:"** preview showing the exact target folder as you pick or type, with warnings for blocked paths.
+
+See the [v2.0.6 release](https://github.com/MadBuffoon/Meldii/releases/tag/v2.0.6).
+
 ## Quick Start
 
 1. Get the addon as a `.zip` that contains a `melder_info.ini` file. These are the same zips Melder and older Meldii used.
