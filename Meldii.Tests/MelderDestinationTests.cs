@@ -99,20 +99,25 @@ namespace Meldii.Tests
         [Fact]
         public void CommonDestinations_lists_addons_folder_then_core_ui_presets()
         {
-            Assert.Equal(MelderInfoDocument.AddonsFolderLabel, MelderInfoDocument.CommonDestinations[0]);
-            Assert.Equal("gui", MelderInfoDocument.CommonDestinations[1]);
-            Assert.Contains("gui", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/Panels/R5Chat", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/HUD/Squad", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/HUD/ActionBar", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/HUD", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/Panels", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/lib", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/skins", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/HUD/Reticle", MelderInfoDocument.CommonDestinations);
-            Assert.Contains("gui/components/MainUI/Panels/Market", MelderInfoDocument.CommonDestinations);
+            Assert.Equal(
+                new[]
+                {
+                    MelderInfoDocument.AddonsFolderLabel,
+                    "gui",
+                    "gui/lib",
+                    "gui/skins",
+                    "gui/components/MainUI",
+                    "gui/components/MainUI/HUD",
+                    "gui/components/MainUI/HUD/ActionBar",
+                    "gui/components/MainUI/HUD/Reticle",
+                    "gui/components/MainUI/HUD/Squad",
+                    "gui/components/MainUI/Panels",
+                    "gui/components/MainUI/Panels/Market",
+                    "gui/components/MainUI/Panels/R5Chat"
+                },
+                MelderInfoDocument.CommonDestinations);
             Assert.DoesNotContain("gui/components/MainUI/Addons", MelderInfoDocument.CommonDestinations);
+            Assert.DoesNotContain(MelderInfoDocument.CustomDestinationChoice, MelderInfoDocument.CommonDestinations);
         }
 
         [Fact]

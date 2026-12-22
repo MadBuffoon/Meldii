@@ -22,16 +22,16 @@ namespace Meldii
         {
             AddonsFolderLabel,
             "gui",
-            "gui/components/MainUI/Panels/R5Chat",
-            "gui/components/MainUI/HUD/Squad",
-            "gui/components/MainUI/HUD/ActionBar",
-            "gui/components/MainUI/HUD",
-            "gui/components/MainUI/Panels",
             "gui/lib",
             "gui/skins",
             "gui/components/MainUI",
+            "gui/components/MainUI/HUD",
+            "gui/components/MainUI/HUD/ActionBar",
             "gui/components/MainUI/HUD/Reticle",
-            "gui/components/MainUI/Panels/Market"
+            "gui/components/MainUI/HUD/Squad",
+            "gui/components/MainUI/Panels",
+            "gui/components/MainUI/Panels/Market",
+            "gui/components/MainUI/Panels/R5Chat"
         };
 
         public string Title = "";
