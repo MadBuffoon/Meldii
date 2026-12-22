@@ -427,7 +427,10 @@ namespace Meldii
                         if (ViewModel == null)
                             return;
                         if (ok)
-                            ViewModel.ShowMeldiiRestart(offer.RemoteVersion);
+                        {
+                            if (!RestartUpdatedMeldii(offer.RemoteVersion))
+                                ViewModel.ShowMeldiiRestart(offer.RemoteVersion);
+                        }
                         else
                             ViewModel.ShowMeldiiAvailable(offer.RemoteVersion, offer.PageUrl);
                         return;
@@ -468,29 +471,51 @@ namespace Meldii
         private void Btt_RestartMeldii(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
+            if (!RestartUpdatedMeldii(null) && ViewModel != null)
+                ViewModel.StatusMessage = "Meldii: could not restart.";
+        }
+
+        // Starts the exe that is now on disk and closes this instance.
+        // Returns false if the new process could not be started, so the caller can leave Restart available.
+        private bool RestartUpdatedMeldii(string version)
+        {
             try
             {
                 string exe = Environment.ProcessPath;
-                if (string.IsNullOrEmpty(exe))
+                if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
                 {
-                    if (ViewModel != null)
-                        ViewModel.StatusMessage = "Meldii: could not restart.";
-                    return;
+                    if (ViewModel != null && !string.IsNullOrEmpty(version))
+                        ViewModel.StatusMessage = "Meldii updated to v" + version + ". Restart to use it.";
+                    return false;
                 }
+
+                if (ViewModel != null && !string.IsNullOrEmpty(version))
+                    ViewModel.StatusMessage = "Meldii updated to v" + version + ". Restarting...";
+
                 var info = new ProcessStartInfo();
                 info.FileName = exe;
                 info.UseShellExecute = true;
                 string dir = Path.GetDirectoryName(exe);
                 if (!string.IsNullOrEmpty(dir))
                     info.WorkingDirectory = dir;
-                Process.Start(info);
+
+                Process started = Process.Start(info);
+                if (started == null)
+                {
+                    if (ViewModel != null && !string.IsNullOrEmpty(version))
+                        ViewModel.StatusMessage = "Meldii updated to v" + version + ". Restart to use it.";
+                    return false;
+                }
+
                 Application.Current.Shutdown();
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.WriteLine("Meldii restart: " + ex.Message);
-                if (ViewModel != null)
-                    ViewModel.StatusMessage = "Meldii: could not restart.";
+                if (ViewModel != null && !string.IsNullOrEmpty(version))
+                    ViewModel.StatusMessage = "Meldii updated to v" + version + ". Restart to use it.";
+                return false;
             }
         }
 
