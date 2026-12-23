@@ -559,6 +559,17 @@ namespace Meldii
                 OpenReleaseMenuItem.IsEnabled = canUpdate;
                 OpenReleaseMenuItem.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
             }
+
+            bool singleSelection = AddonList == null || AddonList.SelectedItems == null || AddonList.SelectedItems.Count <= 1;
+            string githubPage = (addon != null && singleSelection)
+                ? GithubPageUrl.Resolve(addon.AddonPage, addon.UpdateURL)
+                : null;
+            bool canOpenGithub = !string.IsNullOrEmpty(githubPage);
+            if (OpenGithubMenuItem != null)
+            {
+                OpenGithubMenuItem.IsEnabled = canOpenGithub;
+                OpenGithubMenuItem.Visibility = canOpenGithub ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
 
         private void OpenReleaseMenu_Click(object sender, RoutedEventArgs e)
@@ -588,6 +599,33 @@ namespace Meldii
         {
             if (ViewModel != null)
                 ViewModel.OpenAddonLocation();
+        }
+
+        private void OpenGithubMenu_Click(object sender, RoutedEventArgs e)
+        {
+            AddonMetaData addon = ViewModel == null ? null : ViewModel.SelectedAddon;
+            if (addon == null)
+                return;
+            if (AddonList != null && AddonList.SelectedItems != null && AddonList.SelectedItems.Count > 1)
+                return;
+
+            string url = GithubPageUrl.Resolve(addon.AddonPage, addon.UpdateURL);
+            if (string.IsNullOrWhiteSpace(url))
+                return;
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Open GitHub: " + ex.Message);
+                if (ViewModel != null)
+                    ViewModel.StatusMessage = "Could not open the GitHub page.";
+            }
         }
 
         private async Task UpdateSelectedAddonAsync()

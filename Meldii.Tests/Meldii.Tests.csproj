@@ -17,9 +17,10 @@
     </PackageReference>
   </ItemGroup>
 
-  <!-- Compile the manifest helpers without the WPF app so these tests can run off Windows. -->
+  <!-- Compile the manifest and GitHub URL helpers without the WPF app so these tests can run off Windows. -->
   <ItemGroup>
     <Compile Include="..\Meldii\MelderInfoDocument.cs" Link="MelderInfoDocument.cs" />
+    <Compile Include="..\Meldii\GithubPageUrl.cs" Link="GithubPageUrl.cs" />
   </ItemGroup>
 
 </Project>

@@ -260,6 +260,15 @@
                                     </Rectangle>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem x:Name="OpenGithubMenuItem" Header="Open GitHub" Click="OpenGithubMenu_Click" Visibility="Collapsed">
+                                <MenuItem.Icon>
+                                    <Rectangle Width="16" Height="16">
+                                        <Rectangle.Fill>
+                                            <VisualBrush Visual="{StaticResource appbar_github}" Stretch="Uniform" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </MenuItem.Icon>
+                            </MenuItem>
                         </ContextMenu>
                     </ListBox.ContextMenu>
                 </ListBox>
