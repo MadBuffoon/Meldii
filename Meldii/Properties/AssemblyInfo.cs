@@ -8,9 +8,9 @@ using System.Windows;
 [assembly: AssemblyTitle("Meldii")]
 [assembly: AssemblyDescription("An offline addon manager for Firefall")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Kawaii")]
+[assembly: AssemblyCompany("MadBuffoon")]
 [assembly: AssemblyProduct("Meldii")]
-[assembly: AssemblyCopyright("Copyright © Arkii 2015")]
+[assembly: AssemblyCopyright("Copyright © Arkii 2015; maintained by MadBuffoon 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
